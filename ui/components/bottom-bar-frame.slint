@@ -3,4 +3,17 @@ import { UiState } from "../globals.slint";
 export component BottomBarFrame inherits Rectangle {
     height: UiState.bottom-bar-height;
     background: UiState.theme.colors.bottom-bar;
+
+    Text {
+        x: 0.75rem;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        visible: !UiState.error-message.is-empty;
+        text: UiState.error-message;
+        color: UiState.theme.colors.text-muted;
+        font-size: 0.75rem;
+        vertical-alignment: center;
+        overflow: elide;
+    }
 }

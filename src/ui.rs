@@ -2,8 +2,7 @@ use slint::ComponentHandle;
 use std::sync::Mutex;
 
 use crate::{
-    AppWindow, ColorPalette, ToastUi, UiState, database, state::state::state,
-    types::assignment::Assignment,
+    AppWindow, ColorPalette, UiState, database, state::state::state, types::assignment::Assignment,
 };
 
 #[derive(Clone, Copy)]
@@ -121,16 +120,14 @@ pub fn run_on_ui_thread(func: impl FnOnce(AppWindow) + Send + 'static) {
         .expect("event loop is not available");
 }
 
-pub fn toast(message: impl Into<String>) {
+pub fn show_error(message: impl Into<String>) {
     let message = message.into();
     let weak = WEAK_UI.lock().ok().and_then(|ui| ui.clone());
     let Some(weak) = weak else {
         return;
     };
     let _ = weak.upgrade_in_event_loop(move |ui| {
-        let global = ui.global::<ToastUi>();
-        global.set_message(message.into());
-        global.set_revision(global.get_revision().wrapping_add(1));
+        ui.global::<UiState>().set_error_message(message.into());
     });
 }
 

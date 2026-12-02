@@ -14,6 +14,7 @@ export global UiState {
     in-out property <string> shortcut-modifier: "Ctrl";
     in-out property <int> focused-sidebar-item: -1;
     in-out property <Screen> screen: Screen.dashboard;
+    in-out property <string> error-message;
     in-out property <ColorPalette> theme: Theme.dark;
     in-out property <string> top-right-text: "";
     out property <ColorPalette> default-dark-theme: Theme.dark;
@@ -25,9 +26,4 @@ export global UiState {
 export global MenubarData {
     in property <[ScreenMenuItem]> items;
     callback refresh();
-}
-
-export global ToastUi {
-    in-out property <string> message;
-    in-out property <int> revision;
 }

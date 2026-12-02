@@ -14,7 +14,6 @@ import { Courses, CoursesMenu } from "components/courses/courses.slint";
 import { Materials, MaterialsMenu } from "components/materials/materials.slint";
 export { MaterialsMenu } from "components/materials/materials.slint";
 import { Sidebar } from "components/sidebar.slint";
-import { Toast } from "components/toast.slint";
 import { WindowControls } from "components/window-controls.slint";
 import { Settings } from "components/settings/settings.slint";
 import { DocumentView } from "components/document/document-view.slint";
@@ -41,7 +40,7 @@ export {
     SearchUi,
     SearchResult,
 } from "components/search/globals.slint";
-export { WindowChrome, UiState, MenubarData, ToastUi } from "globals.slint";
+export { WindowChrome, UiState, MenubarData } from "globals.slint";
 export { ScreenMenuItem } from "types/screen-menu-item.slint";
 export { Date, Time } from "std-widgets.slint";
 import "fonts/MozillaText.ttf";
@@ -335,12 +334,6 @@ export component AppWindow inherits Window {
                 custom-titlebar: root.custom-titlebar;
             }
         }
-    }
-
-    Toast {
-        x: navigation.width + 0.5rem;
-        y: UiState.top-bar-height + navigation.notification-item-y;
-        toast-width: min(22rem, root.width - navigation.width - 1rem);
     }
 
     attachment := AttachmentDialog {
