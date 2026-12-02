@@ -1,5 +1,6 @@
 use super::RequestResult;
 use crate::api::schoology::account::SchoologyAccountConfig;
+use crate::error::HandleError;
 use crate::types::{folder::Folder, material::Material};
 use log::info;
 use serde::Deserialize;
@@ -202,12 +203,13 @@ impl SchoologyAccountConfig {
                 {
                     folder.materials.push(value.clone());
                 } else if posted.contains(&material.id) {
-                    match self.scrape_material(&material) {
+                    match self
+                        .scrape_material(&material)
+                        .handle_err(&format!("Fetching posted material {} failed", material.id))
+                    {
                         Ok(Some(value)) => folder.materials.push(value),
                         Ok(None) => {}
-                        Err(err) => {
-                            log::warn!("Fetching posted material {} failed: {err}", material.id)
-                        }
+                        Err(_) => {}
                     }
                 }
             } else {

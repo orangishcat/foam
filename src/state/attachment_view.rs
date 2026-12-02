@@ -10,7 +10,7 @@ use wry::{
 
 use super::state::menu_item;
 use crate::{
-    AppWindow, AssignmentFile, AssignmentUi, AttachmentMenu, ScreenMenuItem, filesystem,
+    AppWindow, AssignmentFile, AssignmentUi, AttachmentMenu, ScreenMenuItem, filesystem, ui,
     wry::{Source, file_url},
 };
 
@@ -175,7 +175,7 @@ pub fn open_browser(url: &str) {
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     let result = std::process::Command::new("xdg-open").arg(url).spawn();
     if let Err(error) = result {
-        log::warn!("Opening browser failed: {error}");
+        ui::show_error(format!("Opening browser failed: {error}"));
     }
 }
 

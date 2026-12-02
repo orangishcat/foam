@@ -6,6 +6,7 @@ use reqwest::{
     header::HeaderValue,
 };
 
+use crate::ui;
 use crate::{account::Account, api::schoology::account::SchoologyAccountConfig};
 use anyhow;
 
@@ -93,7 +94,7 @@ impl CookieStore for SessionCookies {
         config.cookie_value = value.to_owned();
         // Cookie-store callbacks cannot return an error.
         if let Err(error) = config.save() {
-            log::warn!("Failed to save Schoology session cookie: {error}");
+            ui::show_error(format!("Failed to save Schoology session cookie: {error}"));
         }
     }
 

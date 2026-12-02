@@ -4,7 +4,7 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::rc::Rc;
 
 use crate::state::courses::CourseState;
-use crate::{AppWindow, CourseTab, CoursesUi, Screen, UiState};
+use crate::{AppWindow, CourseTab, CoursesUi, Screen, UiState, ui};
 use anyhow;
 
 #[derive(Clone, Default)]
@@ -62,7 +62,7 @@ impl SidebarState {
             Ok(())
         })();
         if let Err(err) = result {
-            log::warn!("Restoring sidebar state failed: {err}");
+            ui::show_error(format!("Restoring sidebar state failed: {err}"));
         }
     }
 
@@ -92,7 +92,7 @@ impl SidebarState {
             Ok(())
         })();
         if let Err(err) = result {
-            log::warn!("Saving sidebar state failed: {err}");
+            ui::show_error(format!("Saving sidebar state failed: {err}"));
         }
     }
 
@@ -122,7 +122,7 @@ impl SidebarState {
             let Some(ui) = weak.upgrade() else { return };
             match CourseState::ensure_course_tab(&ui, &course, None) {
                 Ok(index) => CourseState::select_tab(&ui, index as i32),
-                Err(err) => log::warn!("Opening course failed: {err}"),
+                Err(err) => ui::show_error(format!("Opening course failed: {err}")),
             }
         });
         let weak = ui.as_weak();
@@ -130,7 +130,7 @@ impl SidebarState {
             let Some(ui) = weak.upgrade() else { return };
             match CourseState::ensure_course_tab(&ui, &course, Some(icon)) {
                 Ok(index) => CourseState::select_tab(&ui, index as i32),
-                Err(err) => log::warn!("Opening course failed: {err}"),
+                Err(err) => ui::show_error(format!("Opening course failed: {err}")),
             }
         });
     }

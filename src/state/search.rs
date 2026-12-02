@@ -10,7 +10,7 @@ use std::{
 };
 
 use crate::state::state::State;
-use crate::{AppWindow, SearchResult, SearchUi, database, filesystem};
+use crate::{AppWindow, SearchResult, SearchUi, database, filesystem, ui};
 use anyhow;
 
 impl State for SearchState {
@@ -99,7 +99,7 @@ impl SearchState {
                                 }
                             }
                             Err(error) => {
-                                log::warn!("Search failed: {error}");
+                                ui::show_error(format!("Search failed: {error}"));
                                 global.set_results(ModelRc::default());
                                 global.set_error("Could not search assignments. Try again.".into());
                             }
@@ -145,6 +145,6 @@ pub fn download_and_set_icon(url: &str, item_id: String) {
                 search_results_model.set_row_data(index, search_result);
             }
         }
-        Err(err) => log::warn!("Failed to load search result icon: {err}"),
+        Err(err) => ui::show_error(format!("Failed to load search result icon: {err}")),
     });
 }

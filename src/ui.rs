@@ -121,28 +121,47 @@ pub fn run_on_ui_thread(func: impl FnOnce(AppWindow) + Send + 'static) {
 }
 
 pub fn show_error(message: String) {
+    log::warn!("{message}");
+    let weak_ui = match WEAK_UI.lock() {
+        Ok(ui) => match ui.as_ref() {
+            Some(ui) => ui.clone(),
+            None => return,
+        },
+        Err(_) => return,
+    };
     let msg_clone = message.clone();
-    run_on_ui_thread(|ui| {
-        ui.global::<UiState>().set_error_message(msg_clone.into());
-    });
-    run_on_ui_thread(move |ui| {
-        let weak_ui = ui.as_weak();
-        slint::Timer::single_shot(Duration::from_secs(15), move || {
-            if let Some(ui) = weak_ui.upgrade() {
-                if ui.global::<UiState>().get_error_message() == message.to_shared_string() {
-                    ui.global::<UiState>().set_error_message("".into());
+    if weak_ui
+        .clone()
+        .upgrade_in_event_loop(move |ui| {
+            ui.global::<UiState>().set_error_message(msg_clone.into());
+        })
+        .is_err()
+    {
+        return;
+    }
+    if weak_ui
+        .upgrade_in_event_loop(move |ui| {
+            let weak_ui = ui.as_weak();
+            slint::Timer::single_shot(Duration::from_secs(15), move || {
+                if let Some(ui) = weak_ui.upgrade() {
+                    if ui.global::<UiState>().get_error_message() == message.to_shared_string() {
+                        ui.global::<UiState>().set_error_message("".into());
+                    } else {
+                        log::debug!(
+                            "different error message: {}, {}",
+                            ui.global::<UiState>().get_error_message(),
+                            message
+                        );
+                    }
                 } else {
-                    log::debug!(
-                        "different error message: {}, {}",
-                        ui.global::<UiState>().get_error_message(),
-                        message
-                    );
-                }
-            } else {
-                log::warn!("UI upgrade failed");
-            };
-        });
-    });
+                    log::warn!("UI upgrade failed");
+                };
+            });
+        })
+        .is_err()
+    {
+        return;
+    }
 }
 
 pub fn sync_ui() {

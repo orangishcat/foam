@@ -8,7 +8,7 @@ use std::{
 use serde::{Serialize, de::DeserializeOwned};
 use sha2::{Digest, Sha256};
 
-use crate::{AppWindow, config::config, database, thread_manager, ui};
+use crate::{AppWindow, config::config, database, error::HandleError, thread_manager, ui};
 
 static NEXT_DOWNLOAD: AtomicU64 = AtomicU64::new(0);
 
@@ -39,7 +39,9 @@ pub fn asset_from_url(
                         log::info!("Cached asset missing for {url}: {}", path.display());
                     }
                 }
-                Err(error) => log::warn!("Asset cache lookup failed for {url}: {error}"),
+                Err(error) => ui::show_error(format!(
+                    "Asset cache lookup failed for {url}: {error}"
+                )),
             }
 
             let extension = extension.trim_start_matches('.');
@@ -110,9 +112,9 @@ pub fn asset_from_url(
                 &[&url, &path.to_string_lossy().to_string()],
             )?;
             Ok(path)
-        })().inspect_err(|err| log::warn!("Downloading asset from {url} failed: {err}"));
+        })().handle_err(&format!("Downloading asset from {url} failed"));
         on_complete(result);
-    }).inspect_err(|err| log::warn!("thread spawning failed: {err}")).ok();
+    }).handle_err("thread spawning failed").ok();
 }
 
 pub fn asset_as_slint_img(

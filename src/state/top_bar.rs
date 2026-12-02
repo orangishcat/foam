@@ -3,6 +3,7 @@ use crate::{
     Screen::{self},
     UiState,
     state::courses::CourseState,
+    ui,
 };
 use anyhow;
 use slint::{ComponentHandle, Model, ModelRc, ToSharedString, VecModel};
@@ -92,7 +93,7 @@ pub(crate) fn restore_file_view(ui: &AppWindow) {
             courses_ui.set_parent_materials(ModelRc::new(VecModel::from(siblings)));
         }
         Err(err) => {
-            log::warn!("Loading materials failed: {err}");
+            ui::show_error(format!("Loading materials failed: {err}"));
             courses_ui.set_browser_error("Unable to load materials.".into());
             courses_ui.set_materials(ModelRc::default());
             courses_ui.set_parent_materials(ModelRc::default());
@@ -119,7 +120,7 @@ pub(crate) fn restore_file_view(ui: &AppWindow) {
             ) {
                 Ok(path) => tab.breadcrumbs = ModelRc::new(VecModel::from(path)),
                 Err(err) => {
-                    log::warn!("Loading folder path failed: {err}");
+                    ui::show_error(format!("Loading folder path failed: {err}"));
                     tab.breadcrumbs = ModelRc::default();
                 }
             }

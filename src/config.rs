@@ -4,6 +4,7 @@ use std::{
     sync::{LazyLock, RwLock, RwLockReadGuard, RwLockWriteGuard},
 };
 
+use crate::error::HandleError;
 use chrono::TimeDelta;
 use derivative::Derivative;
 use serde::{Deserialize, Serialize};
@@ -50,15 +51,14 @@ impl AppConfig {
         Self::create_data_layout(&data_dir);
 
         let mut config: Self = filesystem::read_json(&data_dir.join(CONFIG_FILE_NAME))
-            .inspect_err(|e| log::warn!("Failed to read config, using default: {e}"))
+            .handle_err("Failed to read config, using default")
             .unwrap_or_default();
         config.data_dir = data_dir;
         config
     }
 
     pub fn save(&self) -> anyhow::Result<()> {
-        filesystem::write_json(&self.config_file(), self)
-            .inspect_err(|e| log::warn!("Failed to write config: {e}"))
+        filesystem::write_json(&self.config_file(), self).handle_err("Failed to write config")
     }
 
     pub fn data_dir(&self) -> &Path {

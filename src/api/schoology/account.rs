@@ -7,7 +7,9 @@ use crate::{
     account::{Account, RequestResult},
     api::schoology::{calendar, cookies},
     config::config,
-    database, filesystem,
+    database,
+    error::HandleError,
+    filesystem,
     state::state::state,
     thread_manager::check_cancelled,
     types::{assignment::Assignment, notification, submission},
@@ -128,9 +130,11 @@ impl Account for SchoologyAccountConfig {
             .fetch_calendar()
             .and_then(|(ids, assignments, mut events)| {
                 Ok(self.apply_calendar(&ids, &assignments, &mut events)?)
-            }) {
+            })
+            .handle_err("Calendar sync failed")
+        {
             Ok(updated) => log::debug!("Updated {updated} calendar assignments"),
-            Err(err) => log::warn!("Calendar sync failed: {err}"),
+            Err(_) => {}
         }
         notification::save_notifications(&scraped_notifs)?;
         update_result.map_err(|error| anyhow::anyhow!("{error}"))

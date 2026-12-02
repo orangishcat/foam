@@ -9,7 +9,9 @@ use crate::{
     AppWindow, AssignmentCol, DashboardUi, NewEventUi, ScreenMenuItem,
     account::{self, Account},
     config::config,
-    database, thread_manager, ui,
+    database,
+    error::HandleError,
+    thread_manager, ui,
 };
 use anyhow;
 
@@ -157,7 +159,9 @@ impl crate::state::state::State for DashboardState {
             })();
             match result {
                 Ok(url) => crate::state::attachment_view::open_browser(&url),
-                Err(error) => log::warn!("Opening event {id} in browser failed: {error}"),
+                Err(error) => {
+                    ui::show_error(format!("Opening event {id} in browser failed: {error}"))
+                }
             }
         });
         g.on_set_done(|done, id| {
@@ -165,7 +169,7 @@ impl crate::state::state::State for DashboardState {
                 include_str!("../sql/assignment/set-done.sql").to_owned(),
                 params![done, id.to_string()],
             )
-            .inspect_err(|err| log::warn!("Error marking assignment {id} as done: {err}"))
+            .handle_err(&format!("Error marking assignment {id} as done"))
             .ok();
         });
         g.set_column_count(config().calendar_day_buckets + 2);
@@ -201,7 +205,7 @@ impl crate::state::state::State for DashboardState {
                 params![id],
                 |row| Ok(serde_rusqlite::from_row::<crate::types::event::Event>(row)?),
             )
-            .inspect_err(|err| log::warn!("Error loading event {id} for editing: {err}"))
+            .handle_err(&format!("Error loading event {id} for editing"))
             .ok()
             .and_then(|mut events| events.pop());
             let Some(event) = event else { return };
@@ -269,7 +273,7 @@ impl crate::state::state::State for DashboardState {
                 };
                 let result = database::connection()
                     .and_then(|connection| event.upsert_on(&connection))
-                    .inspect_err(|err| log::warn!("Error saving event: {err}"));
+                    .handle_err("Error saving event");
                 if result.is_ok() {
                     ui.global::<NewEventUi>().set_visible(false);
                     ui::sync_ui();
@@ -288,7 +292,7 @@ impl crate::state::state::State for DashboardState {
                 include_str!("../sql/event/delete.sql").to_owned(),
                 params![id],
             )
-            .inspect_err(|err| log::warn!("Error deleting event {id}: {err}"));
+            .handle_err(&format!("Error deleting event {id}"));
             if deleted.is_ok_and(|count| count > 0) {
                 dialog.set_visible(false);
                 ui::sync_ui();
@@ -298,15 +302,13 @@ impl crate::state::state::State for DashboardState {
             account::active_account()
                 .map(|acc| {
                     thread_manager::spawn_thread("Manual refresh", move || {
-                        manual_refresh(acc)
-                            .inspect_err(|err| log::warn!("Manual refresh failed: {err}"))
-                            .ok();
+                        manual_refresh(acc).handle_err("Manual refresh failed").ok();
                         ui::sync_ui();
                     })
-                    .inspect_err(|err| log::warn!("Manual refresh thread spawning failed: {err}"))
+                    .handle_err("Manual refresh thread spawning failed")
                     .ok();
                 })
-                .inspect_err(|err| log::warn!("Error manual refreshing: {err}"))
+                .handle_err("Error manual refreshing")
                 .ok();
         });
         Ok(())

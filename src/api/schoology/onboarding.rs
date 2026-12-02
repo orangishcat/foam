@@ -9,8 +9,11 @@ use wry::{
 
 use crate::{
     AppWindow, OnboardingUi, Screen, UiState, account::Account,
-    api::schoology::account::SchoologyAccountConfig,
+    api::schoology::account::SchoologyAccountConfig, error::HandleError,
 };
+
+#[cfg(target_os = "windows")]
+use crate::ui;
 
 #[derive(Default)]
 struct Onboarding {
@@ -88,7 +91,9 @@ pub fn focus_input() {
             && let Some(webview) = &flow.webview
             && let Err(error) = webview.focus_parent()
         {
-            log::warn!("Could not return keyboard focus to onboarding input: {error}");
+            ui::show_error(format!(
+                "Could not return keyboard focus to onboarding input: {error}"
+            ));
         }
     });
 }
@@ -388,7 +393,7 @@ fn worker(
     let weak = ui.as_weak();
     ui.global::<OnboardingUi>().set_busy(true);
     if let Err(error) = crate::thread_manager::spawn_thread("Schoology onboarding", move || {
-        let result = task().inspect_err(|err|log::warn!("Could not verify Schoology account: {err}")).map_err(|_| "Could not verify your Schoology account. Check your login or API credentials and try again.");
+        let result = task().handle_err("Could not verify Schoology account").map_err(|_| "Could not verify your Schoology account. Check your login or API credentials and try again.");
         let _ = weak.upgrade_in_event_loop(move |ui| {
             ui.global::<OnboardingUi>().set_busy(false);
             match result {

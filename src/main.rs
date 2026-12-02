@@ -73,7 +73,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let _event_pump = crate::platform::start_event_pump();
 
     match ui.run() {
-        Err(e) => log::warn!("Error in UI thread occured: {e}"),
+        Err(e) => ui::show_error(format!("Error in UI thread occured: {e}")),
         _ => log::info!("UI exited successfully"),
     }
     shutdown(&ui)?;

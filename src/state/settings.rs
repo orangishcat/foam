@@ -5,6 +5,7 @@ use crate::{
     AppWindow, SettingsUi, UiState,
     config::{config, config_write},
     theme::load_themes,
+    ui,
 };
 use crate::{ColorPalette, DashboardUi, MagicPalette};
 use anyhow;
@@ -91,7 +92,7 @@ impl SettingsState {
         ) {
             Ok(themes) => themes,
             Err(error) => {
-                log::warn!("Could not load themes: {error}");
+                ui::show_error(format!("Could not load themes: {error}"));
                 return;
             }
         };

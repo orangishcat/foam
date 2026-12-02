@@ -12,6 +12,7 @@ use crate::{
         notifications::NotificationState, search::SearchState, settings::SettingsState,
         sidebar::SidebarState,
     },
+    ui,
 };
 
 use slint::{ComponentHandle, ModelRc, ToSharedString, VecModel};
@@ -82,7 +83,7 @@ impl AppState {
         if let Some(screen_state) = self.active_screen_state(screen)
             && let Err(err) = screen_state.sync_ui(ui)
         {
-            log::warn!("active screen sync_ui failed: {err}");
+            ui::show_error(format!("active screen sync_ui failed: {err}"));
         }
         self.sync_menubar(ui);
     }

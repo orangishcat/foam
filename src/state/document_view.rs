@@ -11,6 +11,7 @@ use crate::{
     AppWindow, CoursesUi, DocumentUi, Screen, UiState, database, filesystem,
     state::{courses::CourseState, state::State, top_bar::refresh_file_view},
     types::material::Material,
+    ui,
 };
 use anyhow;
 
@@ -146,7 +147,7 @@ impl DocumentViewerState {
             if let Some(ui) = weak.upgrade()
                 && let Err(error) = Self::open(&ui, &course, &id)
             {
-                log::warn!("Opening document failed: {error}");
+                ui::show_error(format!("Opening document failed: {error}"));
                 wry::reset();
                 ui.global::<DocumentUi>()
                     .set_error(error.to_string().into());

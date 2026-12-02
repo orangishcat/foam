@@ -1,4 +1,5 @@
 use crate::api::schoology::account::{ResetProgress, SchoologyAccountConfig};
+use crate::error::HandleError;
 use crate::ui;
 
 const NOTIFICATION_PROGRESS_PRIORITY: u8 = 1;
@@ -44,13 +45,13 @@ impl SchoologyAccountConfig {
                 })
                 .map(|n| n.resource_id.clone())
                 .collect();
-            if let Err(err) =
-                self.process_notification(&mut notifications[i], &posted, &mut refreshed)
-            {
-                log::warn!(
-                    "Updating notification {} failed: {err}",
+            if let Err(err) = self
+                .process_notification(&mut notifications[i], &posted, &mut refreshed)
+                .handle_err(&format!(
+                    "Updating notification {} failed",
                     notifications[i].resource_id
-                );
+                ))
+            {
                 failure = Some(err);
             }
             attempted += 1;
@@ -98,7 +99,7 @@ impl SchoologyAccountConfig {
                     }
                 }
                 Err(err) => {
-                    log::warn!("Updating notification grades failed: {err}");
+                    ui::show_error(format!("Updating notification grades failed: {err}"));
                     failure = Some(err);
                 }
             }

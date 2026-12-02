@@ -1,5 +1,6 @@
 //! Updates to cached assignments from Schoology's calendar export.
 use crate::api::schoology::account::{ResetProgress, SchoologyAccountConfig};
+use crate::error::HandleError;
 use crate::ui;
 use anyhow;
 
@@ -395,13 +396,16 @@ impl SchoologyAccountConfig {
         let mut realms: HashMap<String, String> = HashMap::new();
         for course_id in courses {
             check_cancelled()?;
-            match self.scrape_section_event_ids(&course_id) {
+            match self
+                .scrape_section_event_ids(&course_id)
+                .handle_err(&format!("Listing events in course {course_id} failed"))
+            {
                 Ok(ids) => {
                     for id in ids {
                         realms.entry(id).or_insert_with(|| course_id.clone());
                     }
                 }
-                Err(err) => log::warn!("Listing events in course {course_id} failed: {err}"),
+                Err(_) => {}
             }
         }
         for event in missing {
@@ -450,7 +454,11 @@ impl SchoologyAccountConfig {
             }
             crate::thread_manager::check_cancelled()?;
             let cached = crate::types::material::materials(&course_id)?;
-            match self.hierarchy(&course_id, &cached, &missing) {
+            match self
+                .hierarchy(&course_id, &cached, &missing)
+                .handle_err(&format!(
+                    "Finding calendar assignments in course {course_id} failed"
+                )) {
                 Ok(root) => {
                     let found = assignments_in(&root, &missing);
                     if !found.is_empty() {
@@ -468,9 +476,7 @@ impl SchoologyAccountConfig {
                         );
                     }
                 }
-                Err(err) => {
-                    log::warn!("Finding calendar assignments in course {course_id} failed: {err}")
-                }
+                Err(_) => {}
             }
 
             // Some assignments appear in the calendar but not in course materials.
@@ -507,9 +513,9 @@ impl SchoologyAccountConfig {
                                 status == reqwest::StatusCode::FORBIDDEN
                                     || status == reqwest::StatusCode::NOT_FOUND
                             }) => {}
-                    Err(err) => log::warn!(
+                    Err(err) => ui::show_error(format!(
                         "Fetching calendar assignment {id} in course {course_id} failed: {err}"
-                    ),
+                    )),
                 }
             }
         }

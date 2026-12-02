@@ -2,7 +2,9 @@ use crate::state::state::State;
 use crate::{
     AppWindow, CourseItem, CourseTab, CoursesUi, MaterialItem,
     Screen::{self},
-    ScreenMenuItem, UiState, database, filesystem,
+    ScreenMenuItem, UiState, database,
+    error::HandleError,
+    filesystem,
     state::{state::menu_item, top_bar::refresh_file_view},
     thread_manager,
     types::course::Course,
@@ -124,7 +126,7 @@ impl CourseState {
                     .collect(),
             )
             .inspect(|_| log::debug!("Reordered course {from} to {to}"))
-            .inspect_err(|err| log::warn!("Saving course order failed: {err}"))
+            .handle_err("Saving course order failed")
             .ok();
             global.set_courses(ModelRc::new(VecModel::from(items)));
         });
@@ -134,7 +136,7 @@ impl CourseState {
                 params![id.to_string()],
             )
             .inspect(|_| log::debug!("Toggled hidden state for course with id {}", id))
-            .inspect_err(|err| log::warn!("Toggling course hidden state failed: {err}"))
+            .handle_err("Toggling course hidden state failed")
             .ok();
             ui::sync_ui();
         });
@@ -169,7 +171,9 @@ impl CourseState {
                                 .unwrap_or(0),
                         );
                     }
-                    Err(err) => log::warn!("Saving course period failed: {err}"),
+                    Err(err) => {
+                        ui::show_error(format!("Saving course period failed: {err}"))
+                    }
                 }
             }
             item.period
@@ -218,11 +222,13 @@ impl CourseState {
                         log::warn!("Failed to set row data: {}", tabs.row_count());
                     }
                 }
-                Err(err) => log::warn!("Failed to load course tab image: {err}"),
+                Err(err) => {
+                    ui::show_error(format!("Failed to load course tab image: {err}"))
+                }
             });
             Ok(None)
         })()
-        .inspect_err(|err| log::warn!("Failed to spawn task: {err}"))
+        .handle_err("Failed to spawn task")
         .ok();
     }
 
@@ -240,7 +246,7 @@ impl CourseState {
                     log::warn!("Failed to set row data: {}", tabs.row_count());
                 }
             }
-            Err(err) => log::warn!("Failed to load course item image: {err}"),
+            Err(err) => ui::show_error(format!("Failed to load course item image: {err}")),
         });
     }
 
@@ -430,7 +436,7 @@ impl CourseState {
             Ok(true) => {}
             Ok(false) => return,
             Err(error) => {
-                log::warn!("Checking folder freshness failed: {error}");
+                ui::show_error(format!("Checking folder freshness failed: {error}"));
                 return;
             }
         }
@@ -463,7 +469,7 @@ impl CourseState {
             match Self::root_folder(&course) {
                 Ok(folder) => folder,
                 Err(error) => {
-                    log::warn!("Resolving course root folder failed: {error}");
+                    ui::show_error(format!("Resolving course root folder failed: {error}"));
                     return None;
                 }
             }
@@ -507,9 +513,9 @@ impl CourseState {
                         }
                     });
                 }
-                Err(error) => log::warn!(
+                Err(error) => ui::show_error(format!(
                     "Refreshing folder {thread_folder} in course {thread_course} failed: {error}"
-                ),
+                )),
             }
         });
         if let Err(error) = result {
@@ -517,7 +523,7 @@ impl CourseState {
                 .lock()
                 .unwrap_or_else(|error| error.into_inner())
                 .remove(&key);
-            log::warn!("Starting folder refresh failed: {error}");
+            ui::show_error(format!("Starting folder refresh failed: {error}"));
         }
     }
 

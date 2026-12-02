@@ -10,7 +10,7 @@ use ::wry::{
 };
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 
-use crate::{AppWindow, DocumentUi, Screen, UiState};
+use crate::{AppWindow, DocumentUi, Screen, UiState, ui};
 
 pub enum Source {
     Local(PathBuf),
@@ -152,7 +152,7 @@ fn update(ui: &AppWindow) {
                 .set_visible(visible)
                 .and_then(|_| webview.set_bounds(bounds))
         {
-            log::warn!("Updating document viewer failed: {error}");
+            ui::show_error(format!("Updating document viewer failed: {error}"));
         }
     });
 }

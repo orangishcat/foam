@@ -11,6 +11,7 @@ use crate::{
     AppWindow, NotificationUi, ScreenMenuItem, UiState,
     config::config,
     database,
+    error::HandleError,
     state::state::state,
     thread_manager,
     types::{
@@ -132,7 +133,9 @@ impl NotificationState {
                     self.last_slow_sync,
                 );
             }
-            Err(err) => log::warn!("Loading notification sync state failed: {err}"),
+            Err(err) => {
+                ui::show_error(format!("Loading notification sync state failed: {err}"))
+            }
         }
     }
 
@@ -153,7 +156,7 @@ impl NotificationState {
         log::debug!("Calling fast sync");
         if let Err(err) = thread_manager::spawn_thread("sync notifications", Self::fast_sync) {
             self.is_fast_syncing = false;
-            log::warn!("Starting notification sync failed: {err}");
+            ui::show_error(format!("Starting notification sync failed: {err}"));
         }
     }
 
@@ -165,7 +168,7 @@ impl NotificationState {
         self.is_slow_syncing = true;
         if let Err(err) = thread_manager::spawn_thread("sync submissions", Self::slow_sync) {
             self.is_slow_syncing = false;
-            log::warn!("Starting submission sync failed: {err}");
+            ui::show_error(format!("Starting submission sync failed: {err}"));
         }
     }
 
@@ -177,13 +180,13 @@ impl NotificationState {
             notif.last_fast_sync = Local::now();
             match notif.save_state() {
                 Ok(_) => log::debug!("Saved notification sync state"),
-                Err(save_err) => {
-                    log::warn!("Saving notification sync state failed: {save_err}")
-                }
+                Err(save_err) => ui::show_error(format!(
+                    "Saving notification sync state failed: {save_err}"
+                )),
             }
             match result {
                 Ok(_) => log::debug!("Notification sync success"),
-                Err(err) => log::warn!("Notification sync failed: {err}"),
+                Err(err) => ui::show_error(format!("Notification sync failed: {err}")),
             }
         }
         ui::sync_ui();
@@ -196,7 +199,7 @@ impl NotificationState {
             notif.is_slow_syncing = false;
             notif.last_slow_sync = Local::now();
             if let Err(err) = &result {
-                log::warn!("Submission sync failed: {err}");
+                ui::show_error(format!("Submission sync failed: {err}"));
             }
         }
         ui::sync_ui();
@@ -223,7 +226,7 @@ impl NotificationState {
             if let Err(err) =
                 database::execute("UPDATE notifications SET is_unread = 0".to_owned(), &[])
             {
-                log::warn!("Marking notifications read failed: {err}");
+                ui::show_error(format!("Marking notifications read failed: {err}"));
             }
             ui::sync_ui();
         });
@@ -232,7 +235,7 @@ impl NotificationState {
                 "UPDATE notifications SET is_unread = ? WHERE id = ?".to_owned(),
                 &[&read, &id.as_str()],
             ) {
-                log::warn!("Marking notification failed: {err}");
+                ui::show_error(format!("Marking notification failed: {err}"));
             }
             ui::sync_ui();
         });
@@ -240,12 +243,12 @@ impl NotificationState {
             match crate::state::materials::browser_url(course.as_str(), kind.as_str(), id.as_str())
             {
                 Ok(url) => crate::state::attachment_view::open_browser(&url),
-                Err(err) => log::warn!("Opening notification in browser failed: {err}"),
+                Err(err) => {
+                    ui::show_error(format!("Opening notification in browser failed: {err}"))
+                }
             }
         });
-        self.sync_sidebar(ui)
-            .inspect_err(|err| log::warn!("Sync sidebar failed: {err}"))
-            .ok();
+        self.sync_sidebar(ui).handle_err("Sync sidebar failed").ok();
     }
 
     pub fn sync_sidebar(&self, ui: &AppWindow) -> anyhow::Result<()> {
@@ -268,7 +271,7 @@ impl NotificationState {
             state()
                 .notif
                 .sync_sidebar(&ui)
-                .inspect_err(|err| log::warn!("Syncing sidebar failed: {err}"))
+                .handle_err("Syncing sidebar failed")
                 .ok();
         });
         Ok(())

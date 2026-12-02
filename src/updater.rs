@@ -32,7 +32,7 @@ pub fn check_update_ui() {
             });
         }
     })
-    .inspect_err(|err| log::warn!("Spwaning check update thread failed: {err}"))
+    .handle_err("Spawning check update thread failed")
     .ok();
 }
 

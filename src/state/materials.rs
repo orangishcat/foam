@@ -5,7 +5,7 @@ use slint::{ComponentHandle, Model};
 use super::state::menu_item;
 use crate::state::state::State;
 use crate::state::top_bar::refresh_file_view;
-use crate::{AppWindow, CoursesUi, MaterialUi, MaterialsMenu, Screen, ScreenMenuItem, UiState};
+use crate::{AppWindow, CoursesUi, MaterialUi, MaterialsMenu, Screen, ScreenMenuItem, UiState, ui};
 use anyhow;
 
 impl State for MaterialsState {
@@ -63,7 +63,9 @@ impl MaterialsState {
         ui.global::<MaterialUi>().on_open_browser(|item| {
             match browser_url(&item.course_id, &item.kind, &item.id) {
                 Ok(url) => crate::state::attachment_view::open_browser(&url),
-                Err(error) => log::warn!("Opening material in browser failed: {error}"),
+                Err(error) => {
+                    ui::show_error(format!("Opening material in browser failed: {error}"))
+                }
             }
         });
         let global = ui.global::<CoursesUi>();

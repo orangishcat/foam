@@ -10,6 +10,7 @@ use crate::{
     ScreenMenuItem, SubmissionRow, UiState, database,
     state::{state::menu_item, top_bar::refresh_file_view},
     types::{assignment::Assignment, attachment::Attachments},
+    ui,
 };
 use anyhow;
 
@@ -224,7 +225,7 @@ impl AssignmentViewState {
                 let account = match crate::account::active_account() {
                     Ok(account) => account,
                     Err(error) => {
-                        log::warn!("Getting active account failed: {error}");
+                        ui::show_error(format!("Getting active account failed: {error}"));
                         return;
                     }
                 };
@@ -251,7 +252,7 @@ impl AssignmentViewState {
                             refresh_file_view(&ui);
                         }
                         Err(err) => {
-                            log::warn!("Opening assignment {id} failed: {err}");
+                            ui::show_error(format!("Opening assignment {id} failed: {err}"));
                             global.set_error(format!("Could not open assignment: {err}").into());
                         }
                     }
@@ -267,7 +268,7 @@ impl AssignmentViewState {
                     log::warn!("Assignment no longer exists:  id={id} with course={course}");
                 }
                 Err(err) => {
-                    log::warn!("Loading assignment {id} failed: {err}");
+                    ui::show_error(format!("Loading assignment {id} failed: {err}"));
                     global.set_assignment(AssignmentWithDetails {
                         title: "Assignment".into(),
                         ..Default::default()
@@ -279,9 +280,9 @@ impl AssignmentViewState {
         g.on_copy_details(|assignment_id| {
             match copy_details(&assignment_id) {
                 Ok(()) => log::debug!("Copied details for {assignment_id} to clipboard"),
-                Err(err) => {
-                    log::warn!("Failed to copy details for {assignment_id} to clipboard: {err}")
-                }
+                Err(err) => ui::show_error(format!(
+                    "Failed to copy details for {assignment_id} to clipboard: {err}"
+                )),
             };
         });
     }

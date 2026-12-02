@@ -3,7 +3,7 @@ use std::{fs, path::Path};
 use serde_json::Value;
 use slint::Color;
 
-use crate::ColorPalette;
+use crate::{ColorPalette, ui};
 
 #[derive(Clone)]
 pub struct Theme {
@@ -32,7 +32,7 @@ pub fn load_themes(
         let entry = match entry {
             Ok(entry) => entry,
             Err(error) => {
-                log::warn!("Could not read a theme directory entry: {error}");
+                ui::show_error(format!("Could not read a theme directory entry: {error}"));
                 continue;
             }
         };
@@ -67,7 +67,10 @@ pub fn load_themes(
                 name: name.to_owned(),
                 palette,
             }),
-            Err(error) => log::warn!("Ignoring invalid theme {}: {error}", path.display()),
+            Err(error) => ui::show_error(format!(
+                "Ignoring invalid theme {}: {error}",
+                path.display()
+            )),
         }
     }
     themes[2..].sort_by_key(|a| a.name.to_lowercase());
