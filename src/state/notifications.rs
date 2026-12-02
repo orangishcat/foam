@@ -243,7 +243,9 @@ impl NotificationState {
                 Err(err) => log::warn!("Opening notification in browser failed: {err}"),
             }
         });
-        self.sync_sidebar(ui).ok();
+        self.sync_sidebar(ui)
+            .inspect_err(|err| log::warn!("Sync sidebar failed: {err}"))
+            .ok();
     }
 
     pub fn sync_sidebar(&self, ui: &AppWindow) -> anyhow::Result<()> {
@@ -262,6 +264,13 @@ impl NotificationState {
     pub(crate) fn save_state_on(&self, connection: &Connection) -> anyhow::Result<()> {
         connection.execute("INSERT INTO sync_state (key, data) VALUES ('notifications', ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data",
             params![serde_json::to_string(self)?])?;
+        ui::run_on_ui_thread(|ui| {
+            state()
+                .notif
+                .sync_sidebar(&ui)
+                .inspect_err(|err| log::warn!("Syncing sidebar failed: {err}"))
+                .ok();
+        });
         Ok(())
     }
 
