@@ -2,12 +2,16 @@ import { CourseTab } from "../../types/course-ui.slint";
 import { BottomBarFrame } from "../bottom-bar-frame.slint";
 import { SelectedItemAction } from "../selected-item-action.slint";
 import { MaterialUi } from "globals.slint";
+import { UiState } from "../../globals.slint";
 export component MaterialsBottomBar inherits BottomBarFrame {
     in-out property <CourseTab> tab;
     in-out property <int> selected-index;
 
     if selected-index >= 0 && selected-index < tab.materials.length: Rectangle {
-        HorizontalLayout {
+        background: UiState.theme.colors.bottom-bar;
+        width: 3rem + inner.preferred-width;
+        x: (parent.width - self.width) / 2;
+        inner := HorizontalLayout {
             alignment: center;
             view-item := SelectedItemAction {
                 hotkey-name: "V";

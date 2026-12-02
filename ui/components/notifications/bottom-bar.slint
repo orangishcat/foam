@@ -1,10 +1,14 @@
 import { SelectedItemAction } from "../selected-item-action.slint";
 import { NotificationUi } from "globals.slint";
+import { UiState } from "../../globals.slint";
 import { BottomBarFrame } from "../bottom-bar-frame.slint";
 
 export component NotificationsBottomBar inherits BottomBarFrame {
     Rectangle {
-        HorizontalLayout {
+        background: UiState.theme.colors.bottom-bar;
+        width: 3rem + inner.preferred-width;
+        x: (parent.width - self.width) / 2;
+        inner := HorizontalLayout {
             alignment: center;
             SelectedItemAction {
                 hotkey-name: "A";
