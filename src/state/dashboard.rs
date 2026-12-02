@@ -115,6 +115,11 @@ impl crate::state::state::State for DashboardState {
                             .with_timezone(&Local)
                             .format("%I:%M %p")
                             .to_shared_string(),
+                        time_until: format!(
+                            " (in {}d)",
+                            (a.due.with_timezone(&Local) - Local::now()).num_days()
+                        )
+                        .to_shared_string(),
                         done: a.is_completed(),
                         overdue: a.is_past_due(),
                         is_event: event_source.is_some(),
