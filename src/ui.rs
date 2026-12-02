@@ -1,5 +1,5 @@
-use slint::ComponentHandle;
-use std::sync::Mutex;
+use slint::{ComponentHandle, ToSharedString};
+use std::{sync::Mutex, time::Duration};
 
 use crate::{
     AppWindow, ColorPalette, UiState, database, state::state::state, types::assignment::Assignment,
@@ -120,14 +120,28 @@ pub fn run_on_ui_thread(func: impl FnOnce(AppWindow) + Send + 'static) {
         .expect("event loop is not available");
 }
 
-pub fn show_error(message: impl Into<String>) {
-    let message = message.into();
-    let weak = WEAK_UI.lock().ok().and_then(|ui| ui.clone());
-    let Some(weak) = weak else {
-        return;
-    };
-    let _ = weak.upgrade_in_event_loop(move |ui| {
-        ui.global::<UiState>().set_error_message(message.into());
+pub fn show_error(message: String) {
+    let msg_clone = message.clone();
+    run_on_ui_thread(|ui| {
+        ui.global::<UiState>().set_error_message(msg_clone.into());
+    });
+    run_on_ui_thread(move |ui| {
+        let weak_ui = ui.as_weak();
+        slint::Timer::single_shot(Duration::from_secs(15), move || {
+            if let Some(ui) = weak_ui.upgrade() {
+                if ui.global::<UiState>().get_error_message() == message.to_shared_string() {
+                    ui.global::<UiState>().set_error_message("".into());
+                } else {
+                    log::debug!(
+                        "different error message: {}, {}",
+                        ui.global::<UiState>().get_error_message(),
+                        message
+                    );
+                }
+            } else {
+                log::warn!("UI upgrade failed");
+            };
+        });
     });
 }
 
