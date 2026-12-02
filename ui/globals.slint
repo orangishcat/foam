@@ -26,3 +26,8 @@ export global MenubarData {
     in property <[ScreenMenuItem]> items;
     callback refresh();
 }
+
+export global ToastUi {
+    in-out property <string> message;
+    in-out property <int> revision;
+}

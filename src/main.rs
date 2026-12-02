@@ -13,6 +13,7 @@ mod api;
 mod config;
 mod database;
 mod embedded_webview;
+mod error;
 mod filesystem;
 mod logging;
 mod platform;

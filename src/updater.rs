@@ -4,7 +4,7 @@ use cargo_packager_updater::{Config, semver::Version};
 use reqwest::Url;
 use slint::ComponentHandle;
 
-use crate::{UiState, thread_manager, ui};
+use crate::{UiState, error::HandleError, thread_manager, ui};
 use anyhow::{self, Ok};
 
 pub fn spawn_check_update_timer() {
@@ -22,7 +22,7 @@ pub fn check_update_ui() {
     thread_manager::spawn_thread("Update check", || {
         if let Some(has_update) = check_update()
             .inspect(|u| log::info!("Is newer version available: {u}"))
-            .inspect_err(|e| log::warn!("Failed to check updates: {e}"))
+            .handle_err("Failed to check updates")
             .ok()
             && has_update
         {

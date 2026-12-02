@@ -81,6 +81,7 @@ component NavigationItem inherits Rectangle {
 export component Sidebar inherits Rectangle {
     in property <int> focus-request: -1;
     in property <bool> minimized: true;
+    out property <length> notification-item-y: notifications-item.y;
 
     width: minimized ? 3.75rem : 15rem;
     background: UiState.theme.colors.sidebar;
@@ -104,7 +105,7 @@ export component Sidebar inherits Rectangle {
             change-to: dashboard;
         }
 
-        NavigationItem {
+        notifications-item := NavigationItem {
             label: "Notifications";
             item-index: 1;
             focus-request: root.focus-request;
