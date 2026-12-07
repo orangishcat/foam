@@ -26,6 +26,9 @@ jobs:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
 
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -84,10 +87,14 @@ jobs:
           # Seed the cache with the same file at 0755 so the copy stays 0755.
           cache="${XDG_CACHE_HOME:-$HOME/.cache}/.cargo-packager/AppImage"
           mkdir -p "$cache"
+          case "${{ matrix.target }}" in
+            aarch64-*) arch="aarch64" ;;
+            *) arch="x86_64" ;;
+          esac
           curl -fsSL \
-            "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64" \
-            -o "$cache/AppRun-x86_64"
-          chmod 0755 "$cache/AppRun-x86_64"
+            "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-${arch}" \
+            -o "$cache/AppRun-${arch}"
+          chmod 0755 "$cache/AppRun-${arch}"
 
       - name: Package
         env:
@@ -161,6 +168,7 @@ jobs:
               ;;
             Linux)
               key="linux-x86_64"
+              [ "${{ matrix.target }}" = "aarch64-unknown-linux-gnu" ] && key="linux-aarch64"
               bundle="$(find . -maxdepth 1 -name '*.AppImage.tar.gz' -print -quit | xargs basename)"
               format="appimage"
               ;;
