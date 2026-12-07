@@ -1,0 +1,51 @@
+import { UiState } from "../../globals.slint";
+import { CourseUpdate } from "../../types/update-ui.slint";
+
+export component UpdateItem inherits Rectangle {
+    in property <CourseUpdate> update;
+
+    border-radius: 0.3125rem;
+    border-width: 0.0625rem;
+    border-color: UiState.theme.colors.border;
+    background: UiState.theme.colors.elevate-2;
+    height: content.preferred-height + 2rem;
+    clip: true;
+
+    content := VerticalLayout {
+        x: 1rem;
+        y: 1rem;
+        width: parent.width - 2rem;
+        spacing: 0.5rem;
+
+        HorizontalLayout {
+            spacing: 0.5rem;
+            author := Text {
+                text: root.update.author;
+                color: UiState.theme.colors.text-base;
+                font-size: 1rem;
+                font-weight: 700;
+                overflow: elide;
+            }
+            Text {
+                text: root.update.course;
+                color: UiState.theme.colors.text-muted;
+                font-size: 0.75rem;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        Text {
+            text: root.update.body;
+            color: UiState.theme.colors.text-base;
+            font-size: 0.9375rem;
+            wrap: word-wrap;
+        }
+
+        Text {
+            text: root.update.created + " • \{root.update.likes} likes • \{root.update.num_comments} comments";
+            color: UiState.theme.colors.text-muted;
+            font-size: 0.75rem;
+        }
+    }
+}

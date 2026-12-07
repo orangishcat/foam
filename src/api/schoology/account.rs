@@ -136,6 +136,10 @@ impl Account for SchoologyAccountConfig {
             Ok(updated) => log::debug!("Updated {updated} calendar assignments"),
             Err(_) => {}
         }
+        match self.scrape_updates().handle_err("Updates sync failed") {
+            Ok(updates) => log::debug!("Synced {} course updates", updates.len()),
+            Err(_) => {}
+        }
         notification::save_notifications(&scraped_notifs)?;
         update_result.map_err(|error| anyhow::anyhow!("{error}"))
     }

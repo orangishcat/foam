@@ -1,4 +1,3 @@
 **Added**
 
-- In x days indicator for future column
-- Increased default window width/height
+- Updates tab for all course updates, with search

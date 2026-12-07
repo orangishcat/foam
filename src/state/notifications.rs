@@ -33,45 +33,7 @@ impl State for NotificationState {
             })?;
         let models = notifications
             .iter()
-            .map(|(n, course)| {
-                Ok(crate::Notification {
-                    id: n.id()?.into(),
-                    unread: n.is_unread,
-                    title: (&n.title).into(),
-                    subtitle: (&n.subtitle).into(),
-                    course: course.into(),
-                    course_id: (&n.course_id).into(),
-                    material_type: n
-                        .material_type
-                        .map(MaterialType::as_str)
-                        .unwrap_or_default()
-                        .into(),
-                    resource_id: (&n.resource_id).into(),
-                    n_type: match (n.event, n.material_type) {
-                        (NotificationEvent::GradeUpdated, _) => crate::NotificationType::NewGrade,
-                        (_, Some(MaterialType::Assignment | MaterialType::Assessment)) => {
-                            crate::NotificationType::NewAssignment
-                        }
-                        (_, Some(MaterialType::Document)) => crate::NotificationType::NewDocument,
-                        (_, Some(MaterialType::Link)) => crate::NotificationType::NewLink,
-                        _ => crate::NotificationType::Unknown,
-                    },
-                    icon_color: match n.event {
-                        NotificationEvent::GradeUpdated => {
-                            ui::grade_color(ui, &n.course_id, &n.resource_id)
-                        }
-                        _ => match n.material_type {
-                            Some(MaterialType::Assignment | MaterialType::Assessment) => {
-                                ui.global::<UiState>().get_theme().colors.progress_9
-                            }
-                            Some(MaterialType::Link) => {
-                                ui.global::<UiState>().get_theme().colors.secondary_strong
-                            }
-                            _ => ui.global::<UiState>().get_theme().colors.primary_hover,
-                        },
-                    },
-                })
-            })
+            .map(|(n, course)| ui_notification(ui, n, course))
             .collect::<anyhow::Result<Vec<_>>>()?;
         let global = ui.global::<crate::NotificationUi>();
         let selected_id = global.get_selected_notification().id;
@@ -104,6 +66,49 @@ impl State for NotificationState {
             menu_item("Unselect item", &["Escape"], enabled),
         ]
     }
+}
+
+pub(crate) fn ui_notification(
+    ui: &AppWindow,
+    n: &Notification,
+    course: &str,
+) -> anyhow::Result<crate::Notification> {
+    Ok(crate::Notification {
+        id: n.id()?.into(),
+        unread: n.is_unread,
+        title: (&n.title).into(),
+        subtitle: (&n.subtitle).into(),
+        created: n.created.format("%b %e, %Y %l:%M %p").to_string().into(),
+        course: course.into(),
+        course_id: (&n.course_id).into(),
+        material_type: n
+            .material_type
+            .map(MaterialType::as_str)
+            .unwrap_or_default()
+            .into(),
+        resource_id: (&n.resource_id).into(),
+        n_type: match (n.event, n.material_type) {
+            (NotificationEvent::GradeUpdated, _) => crate::NotificationType::NewGrade,
+            (_, Some(MaterialType::Assignment | MaterialType::Assessment)) => {
+                crate::NotificationType::NewAssignment
+            }
+            (_, Some(MaterialType::Document)) => crate::NotificationType::NewDocument,
+            (_, Some(MaterialType::Link)) => crate::NotificationType::NewLink,
+            _ => crate::NotificationType::Unknown,
+        },
+        icon_color: match n.event {
+            NotificationEvent::GradeUpdated => ui::grade_color(ui, &n.course_id, &n.resource_id),
+            _ => match n.material_type {
+                Some(MaterialType::Assignment | MaterialType::Assessment) => {
+                    ui.global::<UiState>().get_theme().colors.progress_9
+                }
+                Some(MaterialType::Link) => {
+                    ui.global::<UiState>().get_theme().colors.secondary_strong
+                }
+                _ => ui.global::<UiState>().get_theme().colors.primary_hover,
+            },
+        },
+    })
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]

@@ -9,3 +9,4 @@ pub mod link;
 pub mod material;
 pub mod notification;
 pub mod submission;
+pub mod update;

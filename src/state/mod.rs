@@ -10,3 +10,4 @@ pub mod settings;
 pub mod sidebar;
 pub mod state;
 pub mod top_bar;
+pub mod updates;

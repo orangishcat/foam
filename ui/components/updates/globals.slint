@@ -1,0 +1,10 @@
+import { CourseUpdate } from "../../types/update-ui.slint";
+
+export global UpdatesUi {
+    in-out property <string> query;
+    in-out property <int> limit: 100;
+    in-out property <[CourseUpdate]> updates;
+    in-out property <string> error;
+    callback search(string);
+    callback load-more();
+}

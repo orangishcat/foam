@@ -71,6 +71,17 @@ CREATE TABLE IF NOT EXISTS notifications (
     seq INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (id)
 );
+CREATE TABLE IF NOT EXISTS updates (
+    id TEXT NOT NULL,
+    course_id TEXT NOT NULL,
+    body TEXT NOT NULL,
+    author TEXT NOT NULL,
+    created TEXT NOT NULL,
+    last_updated TEXT NOT NULL,
+    likes INTEGER NOT NULL DEFAULT 0,
+    num_comments INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (course_id, id)
+);
 CREATE TABLE IF NOT EXISTS sync_state (
     key TEXT PRIMARY KEY NOT NULL,
     data TEXT NOT NULL

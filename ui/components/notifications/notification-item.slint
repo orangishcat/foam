@@ -1,0 +1,93 @@
+import { UiState } from "../../globals.slint";
+import { HoverableButton } from "../hoverable-button.slint";
+import {
+    Notification,
+    NotificationType,
+} from "../../types/notification-ui.slint";
+
+export component NotificationItem inherits Rectangle {
+    in property <Notification> notif;
+    in property <bool> selected: false;
+    callback clicked();
+    callback double-clicked();
+
+    border-radius: 0.3125rem;
+    border-width: 0.0625rem;
+    height: min(7.5rem, max(1.875rem, self.preferred-height));
+    border-color: UiState.theme.colors.border;
+    background: root.selected
+        ? UiState.theme.colors.border-strong : action.has-hover || action.has-focus
+        ? UiState.theme.colors.surface-hover : UiState.theme.colors.elevate-2;
+    preferred-height: title.preferred-height + course.preferred-height
+        + content.padding-top + content.padding-bottom + 2rem;
+    clip: true;
+
+    HorizontalLayout {
+        padding: 0.1245rem;
+        alignment: start;
+        spacing: 0.75rem;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+
+        Rectangle {
+            width: 0.625rem;
+            height: 0.625rem;
+            border-radius: 0.3125rem;
+            background: root.notif.unread ? UiState.theme.colors.secondary : transparent;
+            cross-axis-self-alignment: center;
+        }
+
+        if root.notif.n_type == NotificationType.new-assignment: Image {
+            source: @image-url("../../icons/file-plus.svg");
+            colorize: root.notif.icon-color;
+            height: 4rem;
+        }
+        if root.notif.n_type == NotificationType.new-document: Image {
+            source: @image-url("../../icons/file-text.svg");
+            colorize: root.notif.icon-color;
+            height: 4rem;
+        }
+        if root.notif.n_type == NotificationType.new-grade: Image {
+            source: @image-url("../../icons/circle-check-big.svg");
+            colorize: root.notif.icon-color;
+            height: 4rem;
+        }
+        if root.notif.n_type == NotificationType.new-link: Image {
+            source: @image-url("../../icons/link.svg");
+            colorize: root.notif.icon-color;
+            height: 4rem;
+        }
+        if root.notif.n_type == NotificationType.unknown: Image {
+            source: @image-url("../../icons/square-plus.svg");
+            colorize: root.notif.icon-color;
+            height: 4rem;
+        }
+
+        content := VerticalLayout {
+            spacing: 0.25rem;
+            title := Text {
+                text: root.notif.title;
+                color: UiState.theme.colors.text-base;
+                font-size: 1.125rem;
+                font-weight: 700;
+                vertical-alignment: bottom;
+                wrap: word-wrap;
+            }
+
+            course := Text {
+                color: UiState.theme.colors.text-muted;
+                font-size: 0.75rem;
+                text: root.notif.subtitle + (root.notif.subtitle.is-empty ? "" : " • ")
+                    + root.notif.course + (root.notif.created.is-empty ? "" : " • " + root.notif.created);
+                vertical-alignment: top;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    action := HoverableButton {
+        text: root.notif.title;
+        clicked => { root.clicked(); }
+        double-clicked => { root.double-clicked(); }
+    }
+}

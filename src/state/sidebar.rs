@@ -13,6 +13,7 @@ pub struct SidebarState {}
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 struct SavedSidebar {
+    version: u32,
     selected_tab: i32,
     tabs: Vec<SavedTab>,
 }
@@ -41,6 +42,11 @@ impl SidebarState {
             .next()
             .unwrap_or_default();
             let global = ui.global::<CoursesUi>();
+            let selected_tab = if saved.version == 0 {
+                migrate_sidebar_item(saved.selected_tab, saved.tabs.len() as i32)
+            } else {
+                saved.selected_tab
+            };
             let tabs = saved
                 .tabs
                 .into_iter()
@@ -57,7 +63,7 @@ impl SidebarState {
                 })
                 .collect::<Vec<_>>();
             global.set_tabs(ModelRc::new(VecModel::from(tabs)));
-            navigate_sidebar(ui, saved.selected_tab);
+            navigate_sidebar(ui, selected_tab);
             crate::state::top_bar::restore_file_view(ui);
             Ok(())
         })();
@@ -72,6 +78,7 @@ impl SidebarState {
         let c_sidebar_item = current_sidebar_item(ui);
         log::debug!("current sidebar item: {}", c_sidebar_item);
         let saved = SavedSidebar {
+            version: 1,
             selected_tab: c_sidebar_item,
             tabs: tabs
                 .iter()
@@ -163,7 +170,7 @@ impl Sidebar {
                 let count = ui.global::<CoursesUi>().get_tabs().row_count() as i32;
                 navigate_sidebar(
                     &ui,
-                    (current_sidebar_item(&ui) + delta).rem_euclid(count + 4),
+                    (current_sidebar_item(&ui) + delta).rem_euclid(count + 6),
                 );
             }
         });
@@ -204,11 +211,21 @@ fn current_sidebar_item(ui: &AppWindow) -> i32 {
     match state.get_screen() {
         Screen::Dashboard => 0,
         Screen::Notifs => 1,
-        Screen::Courses => 2,
-        Screen::Search => 3,
-        Screen::Materials | Screen::Assignment => courses.get_active_tab() + 4,
-        Screen::Settings => count + 4,
+        Screen::Updates => 2,
+        Screen::Courses => 3,
+        Screen::Search => 4,
+        Screen::Materials | Screen::Assignment => courses.get_active_tab() + 5,
+        Screen::Settings => count + 5,
         _ => 0,
+    }
+}
+
+/// Sidebar items before the updates tab was inserted after notifications.
+fn migrate_sidebar_item(item: i32, tab_count: i32) -> i32 {
+    if (2..=3).contains(&item) || (4..=4 + tab_count).contains(&item) {
+        item + 1
+    } else {
+        item
     }
 }
 
@@ -219,16 +236,17 @@ fn navigate_sidebar(ui: &AppWindow, target: i32) {
     let courses = ui.global::<CoursesUi>();
     let state = ui.global::<UiState>();
     let count = courses.get_tabs().row_count() as i32;
-    if target < 0 || target >= count + 5 {
+    if target < 0 || target >= count + 6 {
         return;
     }
     match target {
         0 => state.set_screen(Screen::Dashboard),
         1 => state.set_screen(Screen::Notifs),
-        2 => state.set_screen(Screen::Courses),
-        3 => state.set_screen(Screen::Search),
-        n if n == count + 4 => state.set_screen(Screen::Settings),
-        n => courses.invoke_select_tab(n - 4),
+        2 => state.set_screen(Screen::Updates),
+        3 => state.set_screen(Screen::Courses),
+        4 => state.set_screen(Screen::Search),
+        n if n == count + 5 => state.set_screen(Screen::Settings),
+        n => courses.invoke_select_tab(n - 5),
     }
     ui.set_sidebar_focus_request(-1);
     ui.set_sidebar_focus_request(target);

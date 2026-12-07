@@ -10,7 +10,7 @@ use crate::{
         assignment_view::AssignmentViewState, attachment_view, courses::CourseState,
         dashboard::DashboardState, document_view::DocumentViewerState, materials::MaterialsState,
         notifications::NotificationState, search::SearchState, settings::SettingsState,
-        sidebar::SidebarState,
+        sidebar::SidebarState, updates::UpdatesState,
     },
     ui,
 };
@@ -25,6 +25,7 @@ pub struct AppState {
     pub assignment_view: AssignmentViewState,
     pub dashboard: DashboardState,
     pub notif: NotificationState,
+    pub updates: UpdatesState,
     pub document_view: DocumentViewerState,
     pub settings: SettingsState,
     pub search: SearchState,
@@ -44,6 +45,7 @@ impl AppState {
         match screen {
             Screen::Dashboard => Some(&self.dashboard),
             Screen::Notifs => Some(&self.notif),
+            Screen::Updates => Some(&self.updates),
             Screen::Courses => Some(&self.courses),
             Screen::Materials => Some(&self.materials),
             Screen::Assignment => Some(&self.assignment_view),
@@ -63,6 +65,7 @@ impl AppState {
         self.assignment_view.init_ui(ui);
         self.document_view.init_ui(ui);
         self.notif.init_ui(ui);
+        self.updates.init_ui(ui);
         self.search.init_ui(ui);
         self.sidebar.restore_ui(ui);
         self.settings.init_ui(ui);

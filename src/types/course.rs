@@ -35,6 +35,13 @@ pub struct Course {
     pub weight: String,
 }
 
+pub fn courses() -> anyhow::Result<Vec<Course>> {
+    database::from_sql(
+        "SELECT * FROM courses ORDER BY course_order, course_title".to_owned(),
+        &[],
+    )
+}
+
 pub fn course(id: &str) -> anyhow::Result<Option<Course>> {
     let connection = database::connection()?;
     course_from(&connection, id)

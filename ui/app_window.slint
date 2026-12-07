@@ -14,6 +14,8 @@ import { Courses, CoursesMenu } from "components/courses/courses.slint";
 import { Materials, MaterialsMenu } from "components/materials/materials.slint";
 export { MaterialsMenu } from "components/materials/materials.slint";
 import { Sidebar } from "components/sidebar.slint";
+import { Updates } from "components/updates/updates.slint";
+import { UpdatesUi } from "components/updates/globals.slint";
 import { WindowControls } from "components/window-controls.slint";
 import { Settings } from "components/settings/settings.slint";
 import { DocumentView } from "components/document/document-view.slint";
@@ -32,6 +34,7 @@ export { SettingsUi } from "components/settings/globals.slint";
 export { DashboardUi } from "components/dashboard/globals.slint";
 export { NewEventUi } from "components/dashboard/new-event-dialog.slint";
 export { NotificationUi } from "components/notifications/globals.slint";
+export { UpdatesUi } from "components/updates/globals.slint";
 export { CoursesUi } from "components/courses/globals.slint";
 export { MaterialUi } from "components/materials/globals.slint";
 export { AssignmentUi } from "components/assignment/globals.slint";
@@ -186,15 +189,21 @@ export component AppWindow inherits Window {
             }
 
             MenuItem {
-                title: "Courses";
+                title: "Updates";
                 shortcut: @keys(Control + Digit3);
                 activated => { root.navigate-sidebar(2); }
             }
 
             MenuItem {
-                title: "Search";
+                title: "Courses";
                 shortcut: @keys(Control + Digit4);
                 activated => { root.navigate-sidebar(3); }
+            }
+
+            MenuItem {
+                title: "Search";
+                shortcut: @keys(Control + Digit5);
+                activated => { root.navigate-sidebar(4); }
             }
 
             if CoursesUi.tabs.length > 0: MenuSeparator { }
@@ -202,33 +211,32 @@ export component AppWindow inherits Window {
             // i don't think there's a better way to do this either because the @keys must be hardcoded
             if CoursesUi.tabs.length > 0: MenuItem {
                 title: "Tab 1";
-                shortcut: @keys(Control + Digit5);
+                shortcut: @keys(Control + Digit6);
                 enabled: CoursesUi.tabs.length > 0;
-                activated => { root.navigate-sidebar(4); }
+                activated => { root.navigate-sidebar(5); }
             }
             if CoursesUi.tabs.length > 1: MenuItem {
                 title: "Tab 2";
-                shortcut: @keys(Control + Digit6);
+                shortcut: @keys(Control + Digit7);
                 enabled: CoursesUi.tabs.length > 1;
-                activated => { root.navigate-sidebar(5); }
+                activated => { root.navigate-sidebar(6); }
             }
             if CoursesUi.tabs.length > 2: MenuItem {
                 title: "Tab 3";
-                shortcut: @keys(Control + Digit7);
+                shortcut: @keys(Control + Digit8);
                 enabled: CoursesUi.tabs.length > 2;
-                activated => { root.navigate-sidebar(6); }
+                activated => { root.navigate-sidebar(7); }
             }
             if CoursesUi.tabs.length > 3: MenuItem {
                 title: "Tab 4";
-                shortcut: @keys(Control + Digit8);
+                shortcut: @keys(Control + Digit9);
                 enabled: CoursesUi.tabs.length > 3;
-                activated => { root.navigate-sidebar(7); }
+                activated => { root.navigate-sidebar(8); }
             }
             if CoursesUi.tabs.length > 4: MenuItem {
                 title: "Tab 5";
-                shortcut: @keys(Control + Digit9);
                 enabled: CoursesUi.tabs.length > 4;
-                activated => { root.navigate-sidebar(8); }
+                activated => { root.navigate-sidebar(9); }
             }
             MenuSeparator { }
 
@@ -268,6 +276,13 @@ export component AppWindow inherits Window {
             }
 
             if UiState.screen == Screen.notifs: Notifications {
+                width: parent.width;
+                height: parent.height;
+                sidebar-width: navigation.width;
+                custom-titlebar: root.custom-titlebar;
+            }
+
+            if UiState.screen == Screen.updates: Updates {
                 width: parent.width;
                 height: parent.height;
                 sidebar-width: navigation.width;
@@ -384,7 +399,7 @@ export component AppWindow inherits Window {
             Menu {
                 if !AttachmentMenu.visible: Menu {
                     title: "Tabs";
-                    for title[index] in ["Calendar", "Notifications", "Courses", "Search"]: MenuItem {
+                    for title[index] in ["Calendar", "Notifications", "Updates", "Courses", "Search"]: MenuItem {
                         title: title;
                         enabled: UiState.screen != Screen.onboarding;
                         activated => { root.navigate-sidebar(index); }
@@ -393,7 +408,7 @@ export component AppWindow inherits Window {
                     for index in min(5, CoursesUi.tabs.length): MenuItem {
                         title: "Tab " + (index + 1);
                         enabled: UiState.screen != Screen.onboarding;
-                        activated => { root.navigate-sidebar(index + 4); }
+                        activated => { root.navigate-sidebar(index + 5); }
                     }
                     MenuSeparator { }
 

@@ -1,0 +1,83 @@
+import { ScrollView } from "std-widgets.slint";
+import { UiState } from "../../globals.slint";
+import { UpdatesUi } from "globals.slint";
+import { LineEdit } from "../line-edit.slint";
+import { UpdateItem } from "update-item.slint";
+import { ScreenTopBar } from "../screen-top-bar.slint";
+
+export component Updates inherits FocusScope {
+    in property <length> sidebar-width: 0rem;
+    in property <bool> custom-titlebar: false;
+    focus-on-tab-navigation: false;
+    focus-on-click: false;
+    init => { search-input.focus(); }
+    Rectangle {
+        background: UiState.theme.colors.background;
+    }
+
+    VerticalLayout {
+        spacing: 0rem;
+        ScreenTopBar {
+            custom-titlebar: root.custom-titlebar;
+            title: "Updates";
+            icon: @image-url("../../icons/inbox.svg");
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            Rectangle {
+                x: root.sidebar-width;
+                width: parent.width - root.sidebar-width;
+                height: parent.height;
+                VerticalLayout {
+                    padding-left: 2rem;
+                    padding-right: 2rem;
+                    padding-top: 1rem;
+                    spacing: 0.75rem;
+
+                    search-input := LineEdit {
+                        text <=> UpdatesUi.query;
+                        placeholder-text: "Search course updates";
+                        icon: @image-url("../../icons/search.svg");
+                        edited(text) => { UpdatesUi.search(text); }
+                        accepted => { UpdatesUi.search(self.text); }
+                    }
+
+                    if !UpdatesUi.error.is-empty: Text {
+                        color: UiState.theme.colors.text-muted;
+                        text: UpdatesUi.error;
+                        wrap: word-wrap;
+                    }
+                    if UpdatesUi.error.is-empty && !UpdatesUi.query.is-empty && UpdatesUi.updates.length == 0: Text {
+                        color: UiState.theme.colors.text-muted;
+                        text: "Nothing found :(";
+                        wrap: word-wrap;
+                    }
+
+                    scroll := ScrollView {
+                        vertical-stretch: 1;
+                        changed viewport-y => {
+                            // Trigger load-more once scrolled to (or near) the bottom.
+                            if self.viewport-height > self.visible-height
+                            && self.viewport-y + self.viewport-height
+                            <= self.visible-height + 2rem {
+                                UpdatesUi.load-more();
+                            }
+                        }
+                        VerticalLayout {
+                            padding-top: 0.25rem;
+                            padding-bottom: 1rem;
+                            for update in UpdatesUi.updates: Rectangle {
+                                height: item.height + 0.625rem;
+                                item := UpdateItem {
+                                    width: parent.width;
+                                    update: update;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

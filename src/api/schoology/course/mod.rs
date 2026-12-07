@@ -15,6 +15,7 @@ pub mod events;
 pub mod grades;
 pub mod materials;
 pub mod submissions;
+pub mod updates;
 const API_ROOT: &str = "https://api.schoology.com/v1/courses";
 
 #[derive(Debug, Clone)]
