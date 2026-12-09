@@ -41,7 +41,7 @@ No plans as of right now. If anybody has ideas (e.g. other LMS support) and is w
 
 ## Build from source
 
-This is a Rust + [Slint](https://slint.dev) project.
+This is a Rust + [Slint](https://slint.dev) project, with icons from [Lucide](https://lucide.dev).
 
 1. Clone source
 2. Install `cargo` if you haven't already.
