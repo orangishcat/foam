@@ -73,6 +73,7 @@ impl crate::state::state::State for DashboardState {
                     id: event.id,
                     title: event.title,
                     description: event.description,
+                    allow_submissions: true,
                     due: event.due,
                     ..Default::default()
                 },
@@ -108,7 +109,7 @@ impl crate::state::state::State for DashboardState {
                         date: a
                             .due
                             .with_timezone(&Local)
-                            .format("%b %-d")
+                            .format("%a %b %-d")
                             .to_shared_string(),
                         time: a
                             .due
@@ -120,6 +121,7 @@ impl crate::state::state::State for DashboardState {
                             (a.due.with_timezone(&Local) - Local::now()).num_days()
                         )
                         .to_shared_string(),
+                        allow_submissions: a.allow_submissions,
                         done: a.is_completed(),
                         overdue: a.is_past_due(),
                         is_event: event_source.is_some(),

@@ -60,7 +60,7 @@ impl State for AssignmentViewState {
 fn date(value: DateTime<Utc>) -> String {
     value
         .with_timezone(&Local)
-        .format("%b %-d, %Y %-I:%M %p")
+        .format("%a %b %-d, %Y %-I:%M %p")
         .to_string()
 }
 

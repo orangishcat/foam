@@ -68,7 +68,7 @@ export component Dashboard inherits FocusScope {
                         }
                     }
 
-                    text := Text {
+                    Text {
                         text: "New event";
                         font-size: 0.75rem;
                         vertical-alignment: center;
@@ -151,9 +151,6 @@ export component Dashboard inherits FocusScope {
                                         animate background { duration: 50ms; }
                                         border-radius: 0.3125rem;
                                         height: min(7.5rem, max(2.5rem, self.preferred-height));
-                                    // Text measurements include font size, weight, and wrapping.
-                                    preferred-height: title.preferred-height + course.preferred-height
-                                            + content.padding-top + content.padding-bottom + 2rem;
                                         clip: true;
 
                                         content := VerticalBox {
@@ -173,11 +170,49 @@ export component Dashboard inherits FocusScope {
                                                 wrap: word-wrap;
                                             }
 
-                                            Text {
+                                            if x == DashboardUi.column-count - 1: Text {
                                                 font-size: 0.7rem;
-                                                color: UiState.theme.colors.text-secondary;
-                                                text: (x == DashboardUi.column-count - 1 ? assignment.date + assignment.time-until + ", " : "") + assignment.time;
+                                                color: UiState.theme.colors.text-strong;
+                                                text: assignment.date + assignment.time-until;
                                                 wrap: word-wrap;
+                                            }
+
+                                            HorizontalLayout {
+                                                alignment: start;
+                                                spacing: 0.35rem;
+                                                Text {
+                                                    font-size: 0.7rem;
+                                                    color: UiState.theme.colors.text-secondary;
+                                                    text: assignment.time;
+                                                    wrap: word-wrap;
+                                                    vertical-alignment: center;
+                                                }
+
+                                                if !assignment.allow-submissions: image-hover := TouchArea {
+                                                    mouse-cursor: text;
+                                                    Rectangle {
+                                                        Tooltip {
+                                                            VerticalLayout {
+                                                                padding: 0.25rem;
+                                                                padding-left: 0.5rem;
+                                                                padding-right: 0.5rem;
+                                                                Text {
+                                                                    text: "Submissions disabled";
+                                                                }
+                                                            }
+                                                        }
+
+                                                        VerticalLayout {
+                                                            alignment: center;
+                                                            Image {
+                                                                source: @image-url("../../icons/file-x-corner.svg");
+                                                                colorize: UiState.theme.colors.progress-1.brighter(0.3);
+                                                                width: 1rem;
+                                                                height: 1rem;
+                                                            }
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
