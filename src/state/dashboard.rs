@@ -134,6 +134,7 @@ impl crate::state::state::State for DashboardState {
         let overdue_col = vec![crate::AssignmentCol {
             title: "Overdue".into(),
             assignments: sorted_bucket_to_modelrc(-1),
+            day_of_month: "".to_shared_string(),
         }];
         let day_cols = (0..day_buckets as u64)
             .map(|day_add| crate::AssignmentCol {
@@ -147,11 +148,15 @@ impl crate::state::state::State for DashboardState {
                     )
                     .into(),
                 assignments: sorted_bucket_to_modelrc(day_add as i64),
+                day_of_month: Local::now()
+                    .checked_add_days(Days::new(day_add))
+                    .map_or("".to_shared_string(), |dt| dt.day().to_shared_string()),
             })
             .collect::<Vec<AssignmentCol>>();
         let future_col = vec![crate::AssignmentCol {
             title: "Future".into(),
             assignments: sorted_bucket_to_modelrc(day_buckets),
+            day_of_month: "".to_shared_string(),
         }];
         let g = ui.global::<crate::DashboardUi>();
         g.set_assignment_view(ModelRc::new(VecModel::from(

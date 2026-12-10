@@ -106,11 +106,33 @@ export component Dashboard inherits FocusScope {
                         alignment: stretch;
                         vertical-stretch: 1;
 
-                        Text {
-                            font-size: 0.75rem;
-                            text: col.title;
-                            color: UiState.theme.colors.text-base;
-                            horizontal-alignment: center;
+                        HorizontalLayout {
+                            spacing: 0.5rem;
+                            alignment: center;
+                            Text {
+                                font-size: 0.75rem;
+                                text: col.title;
+                                color: UiState.theme.colors.text-base;
+                                vertical-alignment: center;
+                            }
+
+                            if !col.day-of-month.is-empty: Rectangle {
+                                border-radius: 15rem;
+                                background: x == 1 ? UiState.theme.colors.primary : transparent;
+                                VerticalLayout {
+                                    padding-top: 0.15rem;
+                                    padding-bottom: 0.15rem;
+                                    padding-left: 0.25rem;
+                                    padding-right: 0.25rem;
+
+                                    Text {
+                                        text: col.day-of-month;
+                                        color: UiState.theme.colors.text-strong;
+                                        font-size: 0.8rem;
+                                        vertical-alignment: top;
+                                    }
+                                }
+                            }
                         }
 
                         Rectangle {
