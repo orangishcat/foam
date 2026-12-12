@@ -131,8 +131,7 @@ pub fn asset_as_slint_img(
 }
 
 fn load_slint_image(path: &PathBuf) -> anyhow::Result<slint::Image> {
-    let bytes = std::fs::read(path)?;
-    Ok(slint::Image::load_from_data(&bytes, None)?)
+    Ok(slint::Image::load_from_path(&path)?)
 }
 
 pub(super) fn read_json<T>(path: &Path) -> anyhow::Result<T>

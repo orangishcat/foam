@@ -286,6 +286,7 @@ export component AppWindow inherits Window {
                 sidebar-width: navigation.width;
                 custom-titlebar: root.custom-titlebar;
             }
+
             for tab[index] in CoursesUi.tabs: AssignmentView {
                 tab: tab;
                 visible: UiState.screen == Screen.assignment && CoursesUi.active-tab == index;
