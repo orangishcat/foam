@@ -198,7 +198,7 @@ fn set_defaults(palette: &mut ColorPalette) {
     palette.overrides.attachment_backdrop = palette.colors.secondary_overlay;
     palette.overrides.progress_calendar = palette.colors.primary;
     palette.overrides.progress_notifications = palette.colors.secondary;
-    palette.overrides.progress_submissions = palette.colors.tertiary;
+    palette.overrides.progress_submissions = palette.colors.tertiary.brighter(0.4);
 }
 
 fn apply_palette_override(key: &str, palette: &mut ColorPalette, color: Color) {
