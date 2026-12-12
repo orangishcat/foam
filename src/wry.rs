@@ -29,14 +29,18 @@ thread_local! {
     static VIEWER: RefCell<Viewer> = RefCell::default();
 }
 
+fn clear(viewer: &mut Viewer) {
+    viewer.generation += 1;
+    viewer.webview = None;
+    viewer.pending = None;
+    viewer.local_path = None;
+}
+
 /// Reset the viewer and invalidate outstanding downloads. Call on the UI thread.
 pub fn reset() -> u64 {
     VIEWER.with(|viewer| {
         let mut viewer = viewer.borrow_mut();
-        viewer.generation += 1;
-        viewer.webview = None;
-        viewer.pending = None;
-        viewer.local_path = None;
+        clear(&mut viewer);
         viewer.generation
     })
 }
@@ -96,7 +100,12 @@ pub(crate) fn file_url(path: &Path) -> anyhow::Result<reqwest::Url> {
 }
 
 fn update(ui: &AppWindow) {
-    let visible = ui.global::<UiState>().get_screen() == Screen::Document;
+    if ui.global::<UiState>().get_screen() != Screen::Document {
+        // Don't keep a hidden WebKit view (and its processes) alive for a
+        // screen nobody is looking at. Opening the document builds a new one.
+        VIEWER.with(|viewer| clear(&mut viewer.borrow_mut()));
+        return;
+    }
     let bounds = Rect {
         position: LogicalPosition::new(ui.get_document_x() as f64, ui.get_document_y() as f64)
             .into(),
@@ -108,7 +117,7 @@ fn update(ui: &AppWindow) {
     };
     VIEWER.with(|viewer| {
         let mut viewer = viewer.borrow_mut();
-        if visible && let Some(source) = viewer.pending.take() {
+        if let Some(source) = viewer.pending.take() {
             ui.window().with_winit_window(|window| {
                 let builder = WebViewBuilder::new().with_bounds(bounds);
                 let builder = match source {
@@ -148,9 +157,7 @@ fn update(ui: &AppWindow) {
             });
         }
         if let Some(webview) = &viewer.webview
-            && let Err(error) = webview
-                .set_visible(visible)
-                .and_then(|_| webview.set_bounds(bounds))
+            && let Err(error) = webview.set_bounds(bounds)
         {
             ui::show_error(format!("Updating document viewer failed: {error}"));
         }
