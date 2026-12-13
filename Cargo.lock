@@ -1724,6 +1724,7 @@ version = "0.1.8"
 dependencies = [
  "anyhow",
  "arboard",
+ "block2 0.5.1",
  "cargo-packager-updater",
  "chrono",
  "chrono-tz",

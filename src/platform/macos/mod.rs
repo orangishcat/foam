@@ -1,6 +1,100 @@
 //! macOS specifics: native webview edit actions and keeping Cmd+Q from
 //! bypassing the shutdown path.
 
+/// Route standard editing shortcuts to the webview while it owns the keyboard.
+///
+/// WKWebView normally implements Cut/Copy/Paste/Select All through menu key
+/// equivalents, but the app only defines an Edit menu during onboarding. The
+/// local monitor consumes those shortcuts only when the key window's first
+/// responder is a view inside the Slint content view, i.e. an embedded webview.
+pub fn install_edit_shortcuts() {
+    use std::{cell::RefCell, ptr::NonNull};
+
+    use block2::RcBlock;
+    use objc2::rc::Retained;
+    use objc2::runtime::AnyObject;
+    use objc2_app_kit::{NSEvent, NSEventMask, NSEventType};
+
+    thread_local! {
+        static MONITOR: RefCell<Option<Retained<AnyObject>>> = const { RefCell::new(None) };
+    }
+
+    MONITOR.with(|monitor| {
+        if monitor.borrow().is_some() {
+            return;
+        }
+        // The monitor outlives this call; keep its block alive with the
+        // retained monitor object.
+        let handler = RcBlock::new(|event: NonNull<NSEvent>| -> *mut NSEvent {
+            let event = unsafe { event.as_ref() };
+            if let NSEventType::KeyDown = unsafe { event.r#type() }
+                && unsafe { edit_action(event) }
+            {
+                return std::ptr::null_mut();
+            }
+            event as *const NSEvent as *mut NSEvent
+        });
+        let installed = unsafe {
+            NSEvent::addLocalMonitorForEventsMatchingMask_handler(NSEventMask::KeyDown, &handler)
+        };
+        *monitor.borrow_mut() = installed;
+    });
+}
+
+/// Apply a Command-key editing shortcut to the focused webview. Returns
+/// whether the event was consumed.
+unsafe fn edit_action(event: &objc2_app_kit::NSEvent) -> bool {
+    use objc2::rc::Retained;
+    use objc2::runtime::NSObjectProtocol;
+    use objc2::sel;
+    use objc2_app_kit::{NSApplication, NSEventModifierFlags, NSView};
+    use objc2_foundation::MainThreadMarker;
+
+    let modifiers = unsafe { event.modifierFlags() };
+    let command = NSEventModifierFlags::NSEventModifierFlagCommand;
+    let shift = NSEventModifierFlags::NSEventModifierFlagShift;
+    let conflicting = NSEventModifierFlags::NSEventModifierFlagControl
+        | NSEventModifierFlags::NSEventModifierFlagOption;
+    if !modifiers.contains(command) || modifiers.intersects(conflicting) {
+        return false;
+    }
+    let Some(characters) = (unsafe { event.charactersIgnoringModifiers() }) else {
+        return false;
+    };
+    let shifted = modifiers.contains(shift);
+    let action = match characters.to_string().to_lowercase().as_str() {
+        "c" if !shifted => sel!(copy:),
+        "x" if !shifted => sel!(cut:),
+        "v" if !shifted => sel!(paste:),
+        "a" if !shifted => sel!(selectAll:),
+        "z" if shifted => sel!(redo:),
+        "z" => sel!(undo:),
+        _ => return false,
+    };
+    let Some(mtm) = MainThreadMarker::new() else {
+        return false;
+    };
+    let app = NSApplication::sharedApplication(mtm);
+    let Some(window) = app.keyWindow() else {
+        return false;
+    };
+    let Some(responder) = window.firstResponder() else {
+        return false;
+    };
+    let Some(content) = window.contentView() else {
+        return false;
+    };
+    if !responder.is_kind_of::<NSView>() {
+        return false;
+    }
+    // SAFETY: the class check above guarantees this is an NSView.
+    let responder = unsafe { Retained::cast::<NSView>(responder) };
+    if std::ptr::eq(&*responder, &*content) || !(unsafe { responder.isDescendantOf(&content) }) {
+        return false;
+    }
+    unsafe { app.sendAction_to_from(action, Some(&responder), None) }
+}
+
 /// This function sends webview keystrokes to macOS native handling
 /// fixme: use less hacky workarounds
 pub fn edit_webview(action: i32) {

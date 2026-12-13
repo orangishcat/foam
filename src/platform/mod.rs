@@ -109,6 +109,9 @@ pub fn setup_window(ui: &AppWindow) {
 
     TITLEBAR_UI.with(|slot| *slot.borrow_mut() = Some(ui.as_weak()));
 
+    #[cfg(target_os = "macos")]
+    macos::install_edit_shortcuts();
+
     #[cfg(target_os = "linux")]
     {
         use slint::winit_030::WinitWindowAccessor;
@@ -140,6 +143,16 @@ pub fn setup_window(ui: &AppWindow) {
 /// app's sidebar handling in [`crate::main`].
 pub fn on_window_event(slint_window: &slint::Window, event: &winit::event::WindowEvent) {
     use slint::winit_030::WinitWindowAccessor;
+
+    #[cfg(not(target_os = "linux"))]
+    if let winit::event::WindowEvent::MouseInput {
+        state: winit::event::ElementState::Pressed,
+        ..
+    } = event
+        && let Some(id) = slint_window.with_winit_window(|window| window.id())
+    {
+        crate::embedded_webview::release_focus(id);
+    }
 
     if let winit::event::WindowEvent::Focused(focused) = event {
         slint_window.with_winit_window(|window| trace_parent_focus(window, *focused));
