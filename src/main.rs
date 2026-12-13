@@ -18,6 +18,7 @@ mod filesystem;
 mod logging;
 mod platform;
 mod plugin;
+mod shortcuts;
 mod state;
 mod theme;
 mod thread_manager;
@@ -45,8 +46,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     *WEAK_UI.lock().expect("ui lock is poisoned") = Some(ui.as_weak());
 
     let mut sidebar = state::sidebar::Sidebar::new(&ui);
+    let mut shortcuts = crate::shortcuts::Router::new(ui.as_weak());
     ui.window().on_winit_window_event(move |_window, event| {
         crate::platform::on_window_event(_window, event);
+        if shortcuts.handle_event(event) {
+            return EventResult::PreventDefault;
+        }
         if sidebar.handle_event(event) == EventResult::PreventDefault {
             return EventResult::PreventDefault;
         }

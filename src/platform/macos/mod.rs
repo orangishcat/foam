@@ -3,10 +3,11 @@
 
 /// Route standard editing shortcuts to the webview while it owns the keyboard.
 ///
-/// WKWebView normally implements Cut/Copy/Paste/Select All through menu key
-/// equivalents, but the app only defines an Edit menu during onboarding. The
-/// local monitor consumes those shortcuts only when the key window's first
-/// responder is a view inside the Slint content view, i.e. an embedded webview.
+/// WebKit implements text editing through menu actions, but this app no longer
+/// registers native menu accelerators. The local monitor sends the standard
+/// editing selectors to the focused webview. It stays out of the way when the
+/// Slint view is the first responder; those inputs are handled by the shared
+/// shortcut router.
 pub fn install_edit_shortcuts() {
     use std::{cell::RefCell, ptr::NonNull};
 
@@ -27,10 +28,15 @@ pub fn install_edit_shortcuts() {
         // retained monitor object.
         let handler = RcBlock::new(|event: NonNull<NSEvent>| -> *mut NSEvent {
             let event = unsafe { event.as_ref() };
-            if let NSEventType::KeyDown = unsafe { event.r#type() }
-                && unsafe { edit_action(event) }
-            {
-                return std::ptr::null_mut();
+            if let NSEventType::KeyDown = unsafe { event.r#type() } {
+                if unsafe { edit_action(event) } {
+                    return std::ptr::null_mut();
+                }
+                // While a webview owns the keyboard, app-menu chords other
+                // than Quit are consumed so the menu cannot act on them.
+                if let Some(false) = unsafe { menu_shortcut(event) } {
+                    return std::ptr::null_mut();
+                }
             }
             event as *const NSEvent as *mut NSEvent
         });
@@ -41,13 +47,35 @@ pub fn install_edit_shortcuts() {
     });
 }
 
+/// Return the key window's first responder when it is a view inside the Slint
+/// content view, i.e. an embedded webview.
+unsafe fn focused_webview() -> Option<objc2::rc::Retained<objc2_app_kit::NSView>> {
+    use objc2::rc::Retained;
+    use objc2::runtime::NSObjectProtocol;
+    use objc2_app_kit::{NSApplication, NSView};
+    use objc2_foundation::MainThreadMarker;
+
+    let mtm = MainThreadMarker::new()?;
+    let app = NSApplication::sharedApplication(mtm);
+    let window = app.keyWindow()?;
+    let responder = window.firstResponder()?;
+    let content = window.contentView()?;
+    if !responder.is_kind_of::<NSView>() {
+        return None;
+    }
+    // SAFETY: the class check above guarantees this is an NSView.
+    let responder = unsafe { Retained::cast::<NSView>(responder) };
+    if std::ptr::eq(&*responder, &*content) || !(unsafe { responder.isDescendantOf(&content) }) {
+        return None;
+    }
+    Some(responder)
+}
+
 /// Apply a Command-key editing shortcut to the focused webview. Returns
 /// whether the event was consumed.
 unsafe fn edit_action(event: &objc2_app_kit::NSEvent) -> bool {
-    use objc2::rc::Retained;
-    use objc2::runtime::NSObjectProtocol;
     use objc2::sel;
-    use objc2_app_kit::{NSApplication, NSEventModifierFlags, NSView};
+    use objc2_app_kit::{NSApplication, NSEventModifierFlags};
     use objc2_foundation::MainThreadMarker;
 
     let modifiers = unsafe { event.modifierFlags() };
@@ -71,53 +99,64 @@ unsafe fn edit_action(event: &objc2_app_kit::NSEvent) -> bool {
         "z" => sel!(undo:),
         _ => return false,
     };
+    let Some(responder) = (unsafe { focused_webview() }) else {
+        return false;
+    };
     let Some(mtm) = MainThreadMarker::new() else {
         return false;
     };
     let app = NSApplication::sharedApplication(mtm);
-    let Some(window) = app.keyWindow() else {
-        return false;
-    };
-    let Some(responder) = window.firstResponder() else {
-        return false;
-    };
-    let Some(content) = window.contentView() else {
-        return false;
-    };
-    if !responder.is_kind_of::<NSView>() {
-        return false;
-    }
-    // SAFETY: the class check above guarantees this is an NSView.
-    let responder = unsafe { Retained::cast::<NSView>(responder) };
-    if std::ptr::eq(&*responder, &*content) || !(unsafe { responder.isDescendantOf(&content) }) {
-        return false;
-    }
     unsafe { app.sendAction_to_from(action, Some(&responder), None) }
 }
 
-/// This function sends webview keystrokes to macOS native handling
-/// fixme: use less hacky workarounds
-pub fn edit_webview(action: i32) {
-    use objc2::sel;
+/// If the event matches a native menu key equivalent while a webview owns the
+/// keyboard, return whether the item is Quit. Non-quit app-menu chords
+/// (Hide, Hide Others, ...) are then consumed so they do not fire the menu.
+unsafe fn menu_shortcut(event: &objc2_app_kit::NSEvent) -> Option<bool> {
     use objc2_app_kit::NSApplication;
     use objc2_foundation::MainThreadMarker;
 
-    let selector = match action {
-        0 => sel!(cut:),
-        1 => sel!(copy:),
-        2 => sel!(paste:),
-        3 => sel!(selectAll:),
-        _ => return,
-    };
-    let mtm = MainThreadMarker::new().expect("must run on the main thread");
+    unsafe { focused_webview() }?;
+    let mtm = MainThreadMarker::new()?;
+    let app = NSApplication::sharedApplication(mtm);
+    let menu = unsafe { app.mainMenu() }?;
+    unsafe { menu_match(&menu, event) }
+}
+
+unsafe fn menu_match(menu: &objc2_app_kit::NSMenu, event: &objc2_app_kit::NSEvent) -> Option<bool> {
+    use objc2::sel;
+    use objc2_app_kit::NSEventModifierFlags;
+
+    let relevant = NSEventModifierFlags::NSEventModifierFlagCommand
+        | NSEventModifierFlags::NSEventModifierFlagShift
+        | NSEventModifierFlags::NSEventModifierFlagOption
+        | NSEventModifierFlags::NSEventModifierFlagControl;
+    let event_modifiers = unsafe { event.modifierFlags() } & relevant;
+    let characters = unsafe { event.charactersIgnoringModifiers() }?
+        .to_string()
+        .to_lowercase();
     unsafe {
-        let app = NSApplication::sharedApplication(mtm);
-        if let Some(responder) = app.keyWindow().and_then(|window| window.firstResponder()) {
-            // A nil target lets AppKit search menus as well as the responder chain.
-            // Keep webview editing directed at the focused native view.
-            app.sendAction_to_from(selector, Some(&responder), None);
+        for item in menu.itemArray() {
+            if let Some(submenu) = item.submenu() {
+                if let Some(quit) = menu_match(&submenu, event) {
+                    return Some(quit);
+                }
+                continue;
+            }
+            let key = item.keyEquivalent().to_string().to_lowercase();
+            if key.is_empty() || key != characters {
+                continue;
+            }
+            if item.keyEquivalentModifierMask() & relevant != event_modifiers {
+                continue;
+            }
+            return Some(matches!(
+                item.action(),
+                Some(action) if action == sel!(terminate:) || action == sel!(foamQuit:)
+            ));
         }
     }
+    None
 }
 
 pub mod macos_quit {

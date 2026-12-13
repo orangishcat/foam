@@ -28,9 +28,6 @@ pub fn init(ui: &AppWindow) {
     super::session::init(ui);
     #[cfg(target_os = "windows")]
     ui.on_focus_onboarding_input(focus_input);
-    ui.on_edit_webview(|action| {
-        crate::platform::edit_webview(action);
-    });
     if crate::account::active_account().is_err() {
         ui.global::<UiState>().set_screen(Screen::Onboarding);
     }

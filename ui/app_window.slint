@@ -88,7 +88,8 @@ export component AppWindow inherits Window {
     out property <length> onboarding-width: onboarding.viewer-width;
     out property <length> onboarding-height: onboarding.viewer-height;
     callback update-onboarding-webview();
-    callback edit-webview(int);
+    callback edit-onboarding-input(int);
+    edit-onboarding-input(action) => { onboarding.edit-input(action); }
     callback focus-onboarding-input();
     changed onboarding-x => { root.update-onboarding-webview(); }
     changed onboarding-y => { root.update-onboarding-webview(); }
@@ -133,100 +134,52 @@ export component AppWindow inherits Window {
     // better way to do this
     if !WindowChrome.client-side || !has-dialog || AttachmentMenu.visible: MenuBar {
         visible: !root.compact-menu;
-        if UiState.screen == Screen.onboarding && UiState.shortcut-modifier == "⌘": Menu {
-            title: "Edit";
-            MenuItem {
-                title: "Cut";
-                shortcut: @keys(Control + X);
-                activated => {
-                    if onboarding.input-has-focus { onboarding.edit-input(0); }
-                    else { root.edit-webview(0); }
-                }
-            }
-
-            MenuItem {
-                title: "Copy";
-                shortcut: @keys(Control + C);
-                activated => {
-                    if onboarding.input-has-focus { onboarding.edit-input(1); }
-                    else { root.edit-webview(1); }
-                }
-            }
-
-            MenuItem {
-                title: "Paste";
-                shortcut: @keys(Control + V);
-                activated => {
-                    if onboarding.input-has-focus { onboarding.edit-input(2); }
-                    else { root.edit-webview(2); }
-                }
-            }
-
-            MenuItem {
-                title: "Select All";
-                shortcut: @keys(Control + A);
-                activated => {
-                    if onboarding.input-has-focus { onboarding.edit-input(3); }
-                    else { root.edit-webview(3); }
-                }
-            }
-        }
         if !has-dialog: Menu {
             title: "Tabs";
             MenuItem {
                 title: "Calendar";
-                shortcut: @keys(Control + Digit1);
                 activated => { root.navigate-sidebar(0); }
             }
 
             MenuItem {
                 title: "Notifications";
-                shortcut: @keys(Control + Digit2);
                 activated => { root.navigate-sidebar(1); }
             }
 
             MenuItem {
                 title: "Courses";
-                shortcut: @keys(Control + Digit3);
                 activated => { root.navigate-sidebar(2); }
             }
 
             MenuItem {
                 title: "Search";
-                shortcut: @keys(Control + Digit4);
                 activated => { root.navigate-sidebar(3); }
             }
 
             if CoursesUi.tabs.length > 0: MenuSeparator { }
 
-            // i don't think there's a better way to do this either because the @keys must be hardcoded
             if CoursesUi.tabs.length > 0: MenuItem {
                 title: "Tab 1";
-                shortcut: @keys(Control + Digit5);
                 enabled: CoursesUi.tabs.length > 0;
                 activated => { root.navigate-sidebar(4); }
             }
             if CoursesUi.tabs.length > 1: MenuItem {
                 title: "Tab 2";
-                shortcut: @keys(Control + Digit6);
                 enabled: CoursesUi.tabs.length > 1;
                 activated => { root.navigate-sidebar(5); }
             }
             if CoursesUi.tabs.length > 2: MenuItem {
                 title: "Tab 3";
-                shortcut: @keys(Control + Digit7);
                 enabled: CoursesUi.tabs.length > 2;
                 activated => { root.navigate-sidebar(6); }
             }
             if CoursesUi.tabs.length > 3: MenuItem {
                 title: "Tab 4";
-                shortcut: @keys(Control + Digit8);
                 enabled: CoursesUi.tabs.length > 3;
                 activated => { root.navigate-sidebar(7); }
             }
             if CoursesUi.tabs.length > 4: MenuItem {
                 title: "Tab 5";
-                shortcut: @keys(Control + Digit9);
                 enabled: CoursesUi.tabs.length > 4;
                 activated => { root.navigate-sidebar(8); }
             }
@@ -234,13 +187,11 @@ export component AppWindow inherits Window {
 
             MenuItem {
                 title: "Previous sidebar item";
-                shortcut: @keys(Control + Alt + UpArrow);
                 activated => { root.step-sidebar(-1); }
             }
 
             MenuItem {
                 title: "Next sidebar item";
-                shortcut: @keys(Control + Alt + DownArrow);
                 activated => { root.step-sidebar(1); }
             }
         }
@@ -249,7 +200,6 @@ export component AppWindow inherits Window {
             title: "Actions";
             for item[index] in MenubarData.items: MenuItem {
                 title: item.title;
-                shortcut: item.shortcut;
                 enabled: item.enabled;
                 activated => { root.activate-action(index); }
             }

@@ -53,15 +53,6 @@ pub fn init() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// Forward an edit-menu action (cut/copy/paste/select-all) to the focused
-/// webview. No-op where the webview handles edit commands natively.
-pub fn edit_webview(action: i32) {
-    #[cfg(target_os = "macos")]
-    macos::edit_webview(action);
-    #[cfg(not(target_os = "macos"))]
-    let _ = action;
-}
-
 /// Log webview/parent focus diagnostics when enabled. No-op elsewhere.
 pub fn trace_parent_focus(window: &winit::window::Window, focused: bool) {
     #[cfg(target_os = "linux")]
