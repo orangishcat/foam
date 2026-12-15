@@ -9,7 +9,30 @@ permissions:
   contents: write
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - name: Verify release commit files
+        run: |
+          set -euo pipefail
+          changed="$(git diff --name-only HEAD^ HEAD)"
+          missing=""
+          for file in changelog.md Cargo.toml Cargo.lock; do
+            if ! grep -qxF "$file" <<< "$changed"; then
+              missing="$missing $file"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Release commit ${GITHUB_SHA} must modify:$missing"
+            exit 1
+          fi
+
   package:
+    needs: validate
     strategy:
       fail-fast: false
       matrix:
