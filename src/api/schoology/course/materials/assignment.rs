@@ -1,71 +1,37 @@
-use super::{
-    CourseMaterial,
-    types::{ApiLinks, Attachments},
-};
-use crate::api::schoology::account::SchoologyAccountConfig;
-use crate::api::{
-    schoology::{RequestResult, types::datetime::SchoologyDatetime},
-    types::{LooseFloat, LooseInt, LooseString},
-};
-use serde::{Deserialize, Serialize};
-
-#[derive(Default, Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Assignment {
-    pub id: LooseString,
-    pub title: String,
-    pub description: String,
-    pub due: SchoologyDatetime,
-    pub grading_scale: LooseInt,
-    pub grading_period: LooseInt,
-    pub grading_category: LooseInt,
-    pub max_points: LooseFloat,
-    pub factor: LooseFloat,
-    pub is_final: LooseInt,
-    pub show_comments: LooseInt,
-    pub grade_stats: LooseInt,
-    pub allow_dropbox: LooseInt,
-    pub allow_discussion: LooseInt,
-    pub published: LooseInt,
-    pub show_rubric: bool,
-    pub assignees: Vec<i64>,
-    pub grading_group_ids: Vec<i64>,
-    pub count_in_grade: LooseInt,
-    pub collected_only: LooseInt,
-    pub auto_publish_grades: LooseInt,
-    pub links: ApiLinks,
-    pub attachments: Attachments,
-}
-
-#[derive(Serialize, oauth::Request)]
-struct AttachmentQuery {
-    with_attachments: bool,
-}
+use super::{CourseMaterial, types};
+use crate::api::schoology::{RequestResult, account::SchoologyAccountConfig, html};
 
 impl SchoologyAccountConfig {
-    /// Scrapes an assignment. Schoology API: <https://developers.schoology.com/api-documentation/rest-api-v1/assignment/>
+    /// Scrapes an assignment from its info page.
     pub fn scrape_assignment(
         &self,
-        _material: &CourseMaterial,
-        url: &str,
+        material: &CourseMaterial,
     ) -> RequestResult<crate::types::assignment::Assignment> {
-        log::debug!("scraping Schoology assignment: {url}");
-        let query_params = AttachmentQuery {
-            with_attachments: true,
-        };
-        let response: Assignment = self.api_get_with_query(url, &query_params)?;
+        log::debug!("scraping Schoology assignment: {}", material.id);
+        let page = html::parse(
+            &self.internal_get_text(&format!("/assignment/{}/info", material.id))?,
+        );
+        let root = page.root_element();
         Ok(crate::types::assignment::Assignment {
             course_id: String::new(), // filled later
-            id: response.id.0,
-            title: response.title,
-            description: response.description,
-            due: response.due.0,
-            max_points: response.max_points.0,
+            id: material.id.clone(),
+            title: types::title(material, root),
+            description: html::select_first(root, ".info-body")
+                .map(html::inner_html)
+                .unwrap_or_default(),
+            due: html::select_first(root, ".assignment-details .due-date")
+                .map(html::text)
+                .and_then(|due| html::parse_local_datetime(&due))
+                .unwrap_or_default(),
+            max_points: html::select_first(root, ".grading-grade .max-points")
+                .map(html::text)
+                .and_then(|points| html::parse_number(&points))
+                .unwrap_or_default(),
             score: None, // populated by scrape_grades
             letter_grade: None,
             manual_mark: None,
-            allow_submissions: response.allow_dropbox.0 != 0,
-            attachments: response.attachments.into(),
+            allow_submissions: html::select_first(root, "a.dropbox-submit").is_some(),
+            attachments: types::attachments(root),
             submissions: Vec::new(), // populated by scrape_submissions
         })
     }

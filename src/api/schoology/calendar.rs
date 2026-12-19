@@ -14,8 +14,10 @@ use std::{
 use chrono::{DateTime, Local, NaiveDate, NaiveDateTime, TimeZone, Utc};
 use ical::{IcalParser, property::Property};
 use regex::Regex;
+use serde::Deserialize;
 
 use super::RequestResult;
+use crate::api::types::LooseString;
 use crate::{
     database,
     thread_manager::check_cancelled,
@@ -111,6 +113,19 @@ pub struct CalendarAssignment {
     pub(crate) due: DateTime<Utc>,
     pub(crate) title: Option<String>,
     pub(crate) description: Option<String>,
+}
+
+/// One entry of the calendar JSON. Assignments are keyed by `content_id`, events by `id`.
+#[derive(Deserialize)]
+struct CalendarEntry {
+    #[serde(default)]
+    e_type: String,
+    #[serde(default)]
+    id: LooseString,
+    #[serde(default)]
+    content_id: LooseString,
+    #[serde(default)]
+    realm_id: LooseString,
 }
 
 fn unescape(value: &str) -> String {
@@ -352,8 +367,11 @@ impl SchoologyAccountConfig {
                 io::Error::other("calendar IDs and assignments have different lengths").into(),
             );
         }
-        self.scrape_missing_assignments(ids, cal_assignments)?;
-        self.scrape_missing_event_courses(cal_events)?;
+        let entries = self
+            .fetch_calendar_entries()
+            .map_err(|error| anyhow::anyhow!("{error}"))?;
+        self.scrape_missing_assignments(ids, cal_assignments, &entries)?;
+        self.scrape_missing_event_courses(cal_events, &entries)?;
         let mut updated = database::bulk_execute(
             UPDATE_CALENDAR.to_owned(),
             calendar_updates(ids, cal_assignments)?,
@@ -366,9 +384,26 @@ impl SchoologyAccountConfig {
         Ok(updated)
     }
 
-    /// Feed events without a course link need their section, the realm for event API calls.
-    /// Scans every course's events once; events already linked or past due are skipped.
-    fn scrape_missing_event_courses(&self, events: &mut [CalendarEvent]) -> anyhow::Result<()> {
+    /// The user's calendar entries for the next year. Each entry's `realm_id` is the
+    /// section it belongs to, which is the course that owns it.
+    fn fetch_calendar_entries(&self) -> RequestResult<Vec<CalendarEntry>> {
+        let now = Utc::now();
+        let end = now + chrono::Duration::days(365);
+        self.internal_get_json(&format!(
+            "/calendar/{}?ajax=1&start={}&end={}",
+            self.user_id,
+            now.timestamp(),
+            end.timestamp()
+        ))
+    }
+
+    /// Feed events without a course link take their section from the calendar entries.
+    /// Events already linked or past due are skipped.
+    fn scrape_missing_event_courses(
+        &self,
+        events: &mut [CalendarEvent],
+        entries: &[CalendarEntry],
+    ) -> anyhow::Result<()> {
         let now = Utc::now();
         let linked: HashSet<String> = database::from_sql_map(
             "SELECT id FROM events WHERE course_id IS NOT NULL".to_owned(),
@@ -389,28 +424,17 @@ impl SchoologyAccountConfig {
         if missing.is_empty() {
             return Ok(());
         }
-        let courses: Vec<String> =
-            database::from_sql_map("SELECT course_id FROM courses".to_owned(), &[], |row| {
-                Ok(row.get(0)?)
-            })?;
-        let mut realms: HashMap<String, String> = HashMap::new();
-        for course_id in courses {
-            check_cancelled()?;
-            match self
-                .scrape_section_event_ids(&course_id)
-                .handle_err(&format!("Listing events in course {course_id} failed"))
-            {
-                Ok(ids) => {
-                    for id in ids {
-                        realms.entry(id).or_insert_with(|| course_id.clone());
-                    }
-                }
-                Err(_) => {}
-            }
-        }
+        let realms: HashMap<&str, &str> = entries
+            .iter()
+            .filter(|entry| entry.e_type == "event")
+            .map(|entry| (entry.id.0.as_str(), entry.realm_id.0.as_str()))
+            .collect();
         for event in missing {
-            if let Some(course_id) = event_number(&event.id).and_then(|id| realms.get(id)) {
-                event.course_id = Some(course_id.clone());
+            let Some(realm) = event_number(&event.id).and_then(|id| realms.get(id)) else {
+                continue;
+            };
+            if let Some(course) = crate::types::course::course(realm)? {
+                event.course_id = Some(course.course_id);
             }
         }
         Ok(())
@@ -421,6 +445,7 @@ impl SchoologyAccountConfig {
         &self,
         ids: &[String],
         cal_assignments: &[CalendarAssignment],
+        entries: &[CalendarEntry],
     ) -> anyhow::Result<()> {
         let _reset = ResetProgress(CALENDAR_PROGRESS_PRIORITY, ui::ProgressTask::Calendar);
         let now = Utc::now();
@@ -478,45 +503,52 @@ impl SchoologyAccountConfig {
                 }
                 Err(_) => {}
             }
+        }
 
-            // Some assignments appear in the calendar but not in course materials.
-            // The section assignment endpoint can still identify and fetch them.
-            for id in missing.iter().cloned().collect::<Vec<_>>() {
-                check_cancelled()?;
-                let url =
-                    format!("https://api.schoology.com/v1/sections/{course_id}/assignments/{id}");
-                let material = super::course::CourseMaterial {
-                    id: id.clone(),
-                    title: String::new(),
-                    body: String::new(),
-                    material_type: "assignment".to_owned(),
-                    location: Some(url.clone()),
-                };
-                match self.scrape_assignment(&material, &url) {
-                    Ok(assignment) if assignment.id == id => {
-                        crate::types::material::store_assignment(&course_id, "0", &assignment)?;
-                        missing.remove(&id);
-                        ui::publish_progress(
-                            (total_missing - missing.len()) as f32 / total_missing as f32,
-                            CALENDAR_PROGRESS_PRIORITY,
-                            ui::ProgressTask::Calendar,
-                        );
-                    }
-                    Ok(_) => {
-                        log::warn!("Schoology returned a different assignment for calendar ID {id}")
-                    }
-                    Err(err)
-                        if err
-                            .downcast_ref::<reqwest::Error>()
-                            .and_then(reqwest::Error::status)
-                            .is_some_and(|status| {
-                                status == reqwest::StatusCode::FORBIDDEN
-                                    || status == reqwest::StatusCode::NOT_FOUND
-                            }) => {}
-                    Err(err) => ui::show_error(format!(
-                        "Fetching calendar assignment {id} in course {course_id} failed: {err}"
-                    )),
+        // Some assignments appear in the calendar but not in course materials. The
+        // calendar entry names the section, and the assignment page supplies details.
+        let realms: HashMap<&str, &str> = entries
+            .iter()
+            .filter(|entry| entry.e_type == "assignment")
+            .map(|entry| (entry.content_id.0.as_str(), entry.realm_id.0.as_str()))
+            .collect();
+        for id in missing.iter().cloned().collect::<Vec<_>>() {
+            check_cancelled()?;
+            let Some(realm) = realms.get(id.as_str()) else {
+                continue;
+            };
+            let Some(course) = crate::types::course::course(realm)? else {
+                continue;
+            };
+            let material = super::course::CourseMaterial {
+                id: id.clone(),
+                title: String::new(),
+                body: String::new(),
+                material_type: "assignment".to_owned(),
+                location: None,
+            };
+            match self.scrape_assignment(&material) {
+                Ok(assignment) => {
+                    crate::types::material::store_assignment(&course.course_id, "0", &assignment)?;
+                    missing.remove(&id);
+                    ui::publish_progress(
+                        (total_missing - missing.len()) as f32 / total_missing as f32,
+                        CALENDAR_PROGRESS_PRIORITY,
+                        ui::ProgressTask::Calendar,
+                    );
                 }
+                Err(err)
+                    if err
+                        .downcast_ref::<reqwest::Error>()
+                        .and_then(reqwest::Error::status)
+                        .is_some_and(|status| {
+                            status == reqwest::StatusCode::FORBIDDEN
+                                || status == reqwest::StatusCode::NOT_FOUND
+                        }) => {}
+                Err(err) => ui::show_error(format!(
+                    "Fetching calendar assignment {id} in course {} failed: {err}",
+                    course.course_id
+                )),
             }
         }
         for id in missing {

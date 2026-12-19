@@ -127,7 +127,7 @@ fn parse_created(value: &str, now: DateTime<Local>) -> DateTime<Local> {
 
 impl SchoologyAccountConfig {
     pub fn scrape_notifications(&self) -> RequestResult<Vec<Notification>> {
-        let response: NotificationsResponse = self.internal_get(ROUTE)?;
+        let response: NotificationsResponse = self.internal_get_json(ROUTE)?;
         let now = Local::now();
         let mut seq = 0i64;
         let mut notifications = Vec::new();

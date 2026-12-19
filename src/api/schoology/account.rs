@@ -34,10 +34,6 @@ pub struct SchoologyAccountConfig {
     pub calendar_url: String,
     pub cookie_key: String,
     pub cookie_value: String,
-    pub api_key: Option<String>,
-    pub api_secret: Option<String>,
-    #[serde(skip)]
-    pub(super) api_client: Arc<OnceLock<RequestResult<reqwest::blocking::Client>>>,
     #[serde(skip)]
     pub(super) internal_client: Arc<OnceLock<RequestResult<reqwest::blocking::Client>>>,
     #[serde(skip)]
@@ -77,11 +73,7 @@ impl Account for SchoologyAccountConfig {
     }
 
     fn get_resource(&self, url: &str) -> RequestResult<reqwest::blocking::RequestBuilder> {
-        let request = if url.starts_with("https://api.schoology.com") {
-            self.api_get_request(url)?
-        } else {
-            self.internal_get_request(url)?
-        };
+        let request = self.internal_get_request(url)?;
         Ok(request.header(ACCEPT, "*/*"))
     }
 

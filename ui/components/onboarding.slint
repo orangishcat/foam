@@ -26,14 +26,11 @@ export component SchoologyOnboarding inherits Rectangle {
     in property <length> sidebar-width;
     in property <bool> custom-titlebar;
     private property <bool> subdomain-focused;
-    private property <bool> api-key-focused;
-    private property <bool> api-secret-focused;
     private property <bool> calendar-url-focused;
     // Route the stable native Edit menu to the focused Slint input.
     out property <bool> input-has-focus:
         OnboardingUi.step == 1 ? subdomain-focused
-        : OnboardingUi.step == 3 ? api-key-focused || api-secret-focused
-        : OnboardingUi.step == 4 ? calendar-url-focused : false;
+        : OnboardingUi.step == 3 ? calendar-url-focused : false;
     callback input-focused();
     changed input-has-focus => {
         if root.input-has-focus { root.input-focused(); }
@@ -124,7 +121,6 @@ export component SchoologyOnboarding inherits Rectangle {
                 Text {
                     text: OnboardingUi.step == 1 ? "Enter your Schoology subdomain."
                         : OnboardingUi.step == 2 ? "Log in to Schoology in the panel on the right. Click Next when you are signed in."
-                        : OnboardingUi.step == 3 ? "Copy your API key and secret from this page and paste them below."
                         : "Click \"Export\" at the bottom of your screen, then \"Share Calendar\" in the popup, then paste your calendar feed link below.";
                     wrap: word-wrap;
                     line-height-factor: 1.25;
@@ -152,60 +148,7 @@ export component SchoologyOnboarding inherits Rectangle {
                         vertical-alignment: center;
                     }
                 }
-                if OnboardingUi.step == 3: VerticalLayout {
-                    spacing: 1rem;
-                    api-key-input := OnboardingLineEdit {
-                        edit-action: root.edit-action;
-                        edit-request: root.edit-request;
-                        changed has-focus => { root.api-key-focused = self.has-focus; }
-                        text <=> OnboardingUi.api-key;
-                        placeholder-text: "API key";
-                    }
-
-                    api-secret-input := OnboardingLineEdit {
-                        edit-action: root.edit-action;
-                        edit-request: root.edit-request;
-                        changed has-focus => { root.api-secret-focused = self.has-focus; }
-                        text <=> OnboardingUi.api-secret;
-                        placeholder-text: "API secret";
-                    }
-
-                    HorizontalLayout {
-                        spacing: 0.25rem;
-                        Text {
-                            text: "No API key?";
-                            color: UiState.theme.colors.text-secondary;
-                            vertical-alignment: center;
-                            horizontal-stretch: 0;
-                        }
-
-                        skip-api := HoverableButton {
-                            text: "Proceed with limited functionality";
-                            min-width: 0px;
-                            preferred-width: 0px;
-                            horizontal-stretch: 1;
-                            enabled: !OnboardingUi.busy;
-                            clicked => { OnboardingUi.skip-api(); }
-                            min-height: skip-label.preferred-height + 2px;
-                            skip-label := Text {
-                                width: skip-api.width;
-                                height: self.preferred-height;
-                                text: skip-api.text;
-                                wrap: word-wrap;
-                                color: skip-api.has-hover || skip-api.has-focus
-                                    ? UiState.theme.colors.secondary : UiState.theme.colors.secondary-strong;
-                            }
-
-                            Rectangle {
-                                y: parent.height - 1px;
-                                width: skip-label.width;
-                                height: 1px;
-                                background: skip-label.color;
-                            }
-                        }
-                    }
-                }
-                if OnboardingUi.step == 4: calendar-url-input := OnboardingLineEdit {
+                if OnboardingUi.step == 3: calendar-url-input := OnboardingLineEdit {
                     edit-action: root.edit-action;
                     edit-request: root.edit-request;
                     changed has-focus => { root.calendar-url-focused = self.has-focus; }
@@ -237,7 +180,7 @@ export component SchoologyOnboarding inherits Rectangle {
                     }
 
                     Text {
-                        text: "Step \{OnboardingUi.step} of 4";
+                        text: "Step \{OnboardingUi.step} of 3";
                         color: UiState.theme.colors.text-secondary;
                         vertical-alignment: center;
                     }

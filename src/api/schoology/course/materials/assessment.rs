@@ -1,43 +1,36 @@
-use super::CourseMaterial;
-use crate::api::schoology::account::SchoologyAccountConfig;
-use crate::api::{
-    schoology::{RequestResult, types::datetime::SchoologyDatetime},
-    types::{LooseFloat, LooseInt, LooseString},
-};
-use log::info;
-use serde::{Deserialize, Serialize};
-
-#[derive(Default, Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Assessment {
-    pub id: LooseString,
-    pub title: String,
-    pub description: String,
-    pub max_points: LooseFloat,
-    pub due: SchoologyDatetime,
-    pub grading_scale: LooseInt,
-    pub grading_period: LooseInt,
-    pub published: LooseInt,
-    pub available: LooseInt,
-    pub completed: LooseInt,
-}
+use super::{CourseMaterial, types};
+use crate::api::schoology::{RequestResult, account::SchoologyAccountConfig, html};
 
 impl SchoologyAccountConfig {
-    /// Scrapes an assessment or test/quiz. Schoology API: <https://developers.schoology.com/api-documentation/rest-api-v1/assignment/>
+    /// Scrapes an assessment or test/quiz from its assessment and assessment_view pages.
     pub fn scrape_assessment(
         &self,
-        _material: &CourseMaterial,
-        url: &str,
+        material: &CourseMaterial,
     ) -> RequestResult<crate::types::assessment::Assessment> {
-        info!("scraping Schoology assessment: {url}");
-        let response: Assessment = self.api_get(url)?;
+        log::info!("scraping Schoology assessment: {}", material.id);
+        let page = html::parse(
+            &self.internal_get_text(&format!("/assignment/{}/assessment", material.id))?,
+        );
+        let root = page.root_element();
+        let view = html::parse(
+            &self.internal_get_text(&format!("/assignment/{}/assessment_view", material.id))?,
+        );
+        let score = html::select_first(view.root_element(), ".score-grade-score");
         Ok(crate::types::assessment::Assessment {
-            id: response.id.0,
-            title: response.title,
-            description: response.description,
-            max_points: response.max_points.0,
-            due: response.due.0,
-            completed: response.completed.0 != 0,
+            id: material.id.clone(),
+            title: types::title(material, root),
+            description: html::select_first(root, ".info-body")
+                .map(html::inner_html)
+                .unwrap_or_default(),
+            max_points: score
+                .map(html::text)
+                .and_then(|text| html::parse_number(text.rsplit('/').next().unwrap_or_default()))
+                .unwrap_or_default(),
+            due: html::select_first(root, ".due-date")
+                .map(html::text)
+                .and_then(|due| html::parse_local_datetime(&due))
+                .unwrap_or_default(),
+            completed: score.is_some_and(|score| html::select_first(score, ".no-grade").is_none()),
         })
     }
 }

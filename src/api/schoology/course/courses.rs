@@ -1,64 +1,17 @@
-use crate::api::schoology::account::SchoologyAccountConfig;
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use std::io;
 
 use crate::{
-    api::{
-        schoology::RequestResult,
-        types::{LooseString, LooseUsize},
-    },
+    api::schoology::{RequestResult, account::SchoologyAccountConfig, html},
     types::course::Course,
 };
 
-const PAGE_LIMIT: usize = 50;
-
-#[derive(Serialize, oauth::Request)]
-struct CoursesQuery {
-    start: usize,
-    limit: usize,
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default)]
-struct CoursesResponse {
-    section: Vec<SchoologyCourse>,
-    total: LooseUsize,
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default)]
-struct SchoologyCourse {
-    #[serde(rename = "id")]
-    nid: LooseString,
-    course_title: String,
-    course_code: String,
-    #[serde(alias = "title")]
-    section_title: String,
-    section_code: String,
-    active: i64,
-    description: String,
-    #[serde(rename = "profile_url")]
-    logo_img_src: String,
-    location: String,
-    meeting_days: Vec<Value>,
-    start_time: String,
-    end_time: String,
-    weight: LooseString,
-    links: Links,
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default)]
-struct Links {
-    #[serde(rename = "self")]
-    self_url: String,
-}
-
 impl SchoologyAccountConfig {
     pub fn section_course_title(&self, id: &str) -> RequestResult<String> {
-        let section: SchoologyCourse =
-            self.api_get(&format!("https://api.schoology.com/v1/sections/{id}"))?;
-        Ok(section.course_title)
+        self.scrape_course_list()?
+            .into_iter()
+            .find(|course| course.course_id == id)
+            .map(|course| course.course_title)
+            .ok_or_else(|| io::Error::other(format!("section {id} is not listed in /courses")).into())
     }
 
     /// Fetch every configured-user section and coerce it, including its complete
@@ -71,64 +24,45 @@ impl SchoologyAccountConfig {
 
     /// Fetch sections and their material trees without requesting grades.
     pub fn scrape_materials(&self) -> RequestResult<Vec<Course>> {
-        let mut sections = Vec::new();
-        let mut start = 0;
-        loop {
-            let query = CoursesQuery {
-                start,
-                limit: PAGE_LIMIT,
-            };
-            let mut page: CoursesResponse = self.api_get_with_query(
-                &format!(
-                    "https://api.schoology.com/v1/users/{}/sections",
-                    self.user_id
-                ),
-                &query,
-            )?;
-            let page_len = page.section.len();
-            let total = page.total.0;
-            sections.append(&mut page.section);
-            if page_len < PAGE_LIMIT || (total > 0 && sections.len() >= total) {
-                break;
-            }
-            start += page_len;
-        }
-
-        sections
+        self.scrape_course_list()?
             .into_iter()
-            .map(|section| {
-                let materials = self.course(&section.nid.0, "0")?;
-                let course = Course {
-                    course_id: section.nid.0,
-                    aliases: Vec::new(),
-                    course_title: section.course_title,
-                    course_code: section.course_code,
-                    course_url: section.links.self_url,
-                    section_title: section.section_title,
-                    section_code: section.section_code,
-                    active: section.active != 0,
-                    description: section.description,
-                    logo_img_src: section.logo_img_src,
-                    location: section.location,
-                    period: None,
-                    hidden: false,
-                    course_order: 0,
-                    meeting_days: section
-                        .meeting_days
-                        .into_iter()
-                        .filter_map(|day| match day {
-                            Value::Number(n) => n.as_i64().and_then(|n| i8::try_from(n).ok()),
-                            Value::String(s) => s.parse().ok(),
-                            _ => None,
-                        })
-                        .collect(),
-                    start_time: section.start_time,
-                    end_time: section.end_time,
-                    weight: section.weight.0,
-                };
+            .map(|course| {
+                let materials = self.course(&course.course_id, "0")?;
                 crate::types::course::store_course(&course, &materials)?;
                 Ok(course)
             })
             .collect()
+    }
+
+    /// One course per section listed on `/courses`. A section's id is the id used by its
+    /// materials and grades pages.
+    fn scrape_course_list(&self) -> RequestResult<Vec<Course>> {
+        let page = html::parse(&self.internal_get_text("/courses")?);
+        let mut courses = Vec::new();
+        for item in html::select(page.root_element(), "li.course-item") {
+            let course_title = html::select_first(item, "span.course-title")
+                .map(html::text)
+                .unwrap_or_default();
+            let course_code = html::select_first(item, "span.course-code")
+                .map(html::text)
+                .unwrap_or_default();
+            for section in html::select(item, ".section-item[id^='section-']") {
+                let section_id = html::attr(section, "id")
+                    .trim_start_matches("section-")
+                    .to_owned();
+                courses.push(Course {
+                    course_url: self.resolve_url(&format!("/course/{section_id}/materials"))?,
+                    course_id: section_id,
+                    course_title: course_title.clone(),
+                    course_code: course_code.clone(),
+                    section_title: html::select_first(section, "a")
+                        .map(html::text)
+                        .unwrap_or_default(),
+                    active: true,
+                    ..Default::default()
+                });
+            }
+        }
+        Ok(courses)
     }
 }

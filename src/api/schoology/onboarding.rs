@@ -58,26 +58,6 @@ pub fn init(ui: &AppWindow) {
                 .set_error(error.to_string().into());
         }
     });
-    let weak = ui.as_weak();
-    ui.global::<OnboardingUi>().on_skip_api(move || {
-        if let Some(ui) = weak.upgrade() {
-            let fields = ui.global::<OnboardingUi>();
-            if fields.get_busy() || fields.get_step() != 3 {
-                return;
-            }
-            FLOW.with(|flow| {
-                let mut flow = flow.borrow_mut();
-                flow.account.api_key = None;
-                flow.account.api_secret = None;
-                flow.account.api_client = Default::default();
-            });
-            fields.set_api_key("".into());
-            fields.set_api_secret("".into());
-            fields.set_error("".into());
-            fields.set_step(4);
-            update(&ui);
-        }
-    });
 }
 
 #[cfg(target_os = "windows")]
@@ -98,7 +78,7 @@ pub fn focus_input() {
 fn update(ui: &AppWindow) {
     let step = ui.global::<OnboardingUi>().get_step();
     let visible =
-        ui.global::<UiState>().get_screen() == Screen::Onboarding && (2..=4).contains(&step);
+        ui.global::<UiState>().get_screen() == Screen::Onboarding && (2..=3).contains(&step);
     let bounds = Rect {
         position: LogicalPosition::new(ui.get_onboarding_x() as f64, ui.get_onboarding_y() as f64)
             .into(),
@@ -117,8 +97,7 @@ fn update(ui: &AppWindow) {
         if visible {
             let url = match step {
                 2 => format!("https://{}.schoology.com", flow.account.subdomain),
-                3 => format!("https://{}.schoology.com/api", flow.account.subdomain),
-                4 => format!("https://{}.schoology.com/calendar", flow.account.subdomain),
+                3 => format!("https://{}.schoology.com/calendar", flow.account.subdomain),
                 _ => "about:blank".into(),
             };
             if flow.webview.is_none() {
@@ -239,24 +218,27 @@ fn next(ui: &AppWindow) -> crate::account::RequestResult<()> {
                     if !response.get("data").is_some_and(|data| data.is_array()) {
                         return Err(io::Error::other("Schoology did not return authenticated notifications. Please sign in and try again.").into());
                     }
-                    Ok(account)
+                    let home = reqwest::blocking::Client::builder()
+                        .timeout(Duration::from_secs(30))
+                        .redirect(reqwest::redirect::Policy::none())
+                        .build()?
+                        .get(format!("https://{}.schoology.com/home", account.subdomain))
+                        .header(
+                            reqwest::header::COOKIE,
+                            format!("{}={}", account.cookie_key, account.cookie_value),
+                        )
+                        .send()?
+                        .error_for_status()?
+                        .text()?;
+                    let user_id = user_id_from_home(&home).ok_or_else(|| {
+                        io::Error::other("Schoology did not show your account. Please sign in and try again.")
+                    })?;
+                    Ok(SchoologyAccountConfig { user_id, ..account })
                 },
                 3,
             );
         }
         3 => {
-            let key = fields.get_api_key().trim().to_owned();
-            let secret = fields.get_api_secret().trim().to_owned();
-            if key.is_empty() || secret.is_empty() {
-                return Err(io::Error::other("Paste both the API key and secret.").into());
-            }
-            let mut account = FLOW.with(|flow| flow.borrow().account.clone());
-            account.api_key = Some(key);
-            account.api_secret = Some(secret);
-            account.api_client = Default::default();
-            return verify_api_user(ui, account);
-        }
-        4 => {
             let mut account = FLOW.with(|flow| flow.borrow().account.clone());
             let url = fields.get_calendar_url().trim().to_owned();
             if !valid_calendar(&url, &account.subdomain) {
@@ -269,8 +251,6 @@ fn next(ui: &AppWindow) -> crate::account::RequestResult<()> {
             std::fs::create_dir_all(crate::config::config().data_dir().join("plugins"))?;
             account.save()?;
             crate::account::set_accounts(vec![Box::new(account)]);
-            fields.set_api_key("".into());
-            fields.set_api_secret("".into());
             ui.global::<UiState>().set_screen(Screen::Dashboard);
             FLOW.with(|flow| *flow.borrow_mut() = Onboarding::default());
             crate::state::state::state().on_focus();
@@ -282,106 +262,6 @@ fn next(ui: &AppWindow) -> crate::account::RequestResult<()> {
     Ok(())
 }
 
-fn verify_api_user(
-    ui: &AppWindow,
-    account: SchoologyAccountConfig,
-) -> crate::account::RequestResult<()> {
-    let weak = ui.as_weak();
-    ui.global::<OnboardingUi>().set_busy(true);
-    let result = FLOW.with(|flow| -> crate::account::RequestResult<()> {
-        let flow = flow.borrow();
-        let webview = flow.webview.as_ref()
-            .ok_or_else(|| io::Error::other("The Schoology panel is not ready."))?;
-        webview.evaluate_script_with_callback(
-            r#"(() => {
-                const button = document.querySelector('#header > header > nav > ul._2trRU._2K08O.fSqCh._1tpub.Header-ul-right-4WrfR > li:nth-child(3) > div > button');
-                if (!button) return false;
-                if (button.getAttribute('aria-expanded') !== 'true') button.click();
-                return true;
-            })()"#,
-            move |value| {
-                let account = account.clone();
-                let opened = serde_json::from_str::<bool>(&value).unwrap_or(false);
-                let _ = weak.upgrade_in_event_loop(move |ui| {
-                    if !opened {
-                        ui.global::<OnboardingUi>().set_busy(false);
-                        ui.global::<OnboardingUi>().set_error(
-                            "Could not open your Schoology profile menu. Wait for Schoology to load and try again.".into(),
-                        );
-                        return;
-                    }
-                    let weak = ui.as_weak();
-                    slint::Timer::single_shot(Duration::from_millis(250), move || {
-                        if let Some(ui) = weak.upgrade() && let Err(error) = read_api_user(&ui, account) {
-                                ui.global::<OnboardingUi>().set_busy(false);
-                                ui.global::<OnboardingUi>().set_error(error.to_string().into());
-                        }
-                    });
-                });
-            },
-        )?;
-        Ok(())
-    });
-    if result.is_err() {
-        ui.global::<OnboardingUi>().set_busy(false);
-    }
-    result
-}
-
-fn read_api_user(
-    ui: &AppWindow,
-    account: SchoologyAccountConfig,
-) -> crate::account::RequestResult<()> {
-    let host = serde_json::to_string(&format!("{}.schoology.com", account.subdomain))?;
-    let script = format!(
-        r#"(() => {{
-            for (const anchor of document.querySelectorAll('a[href]')) {{
-                const url = new URL(anchor.href, location.href);
-                const match = url.pathname.match(/^\/user\/(\d+)\/info\/?$/);
-                if (url.protocol === 'https:' && url.hostname === {host} && match) {{
-                    return match[1];
-                }}
-            }}
-            return null;
-        }})()"#
-    );
-    let weak = ui.as_weak();
-    ui.global::<OnboardingUi>().set_busy(true);
-    let result = FLOW.with(|flow| -> crate::account::RequestResult<()> {
-        let flow = flow.borrow();
-        let webview = flow.webview.as_ref()
-            .ok_or_else(|| io::Error::other("The Schoology panel is not ready."))?;
-        webview.evaluate_script_with_callback(&script, move |value| {
-            let mut account = account.clone();
-            let id = serde_json::from_str::<Option<String>>(&value).ok().flatten()
-                .filter(|id| !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit()));
-            let _ = weak.upgrade_in_event_loop(move |ui| {
-                let Some(id) = id else {
-                    ui.global::<OnboardingUi>().set_busy(false);
-                    ui.global::<OnboardingUi>().set_error(
-                        "Could not find your /user/<id>/info profile link. Wait for Schoology to load and try again.".into(),
-                    );
-                    return;
-                };
-                account.user_id = id;
-                if let Err(error) = worker(&ui, move || {
-                    let _: serde_json::Value = account.api_get(&format!(
-                        "https://api.schoology.com/v1/users/{}", account.user_id,
-                    ))?;
-                    Ok(account)
-                }, 4) {
-                    ui.global::<OnboardingUi>().set_error(error.to_string().into());
-                }
-            });
-        })?;
-        Ok(())
-    });
-    if result.is_err() {
-        ui.global::<OnboardingUi>().set_busy(false);
-    }
-    result
-}
-
 fn worker(
     ui: &AppWindow,
     task: impl FnOnce() -> crate::account::RequestResult<SchoologyAccountConfig> + Send + 'static,
@@ -390,7 +270,7 @@ fn worker(
     let weak = ui.as_weak();
     ui.global::<OnboardingUi>().set_busy(true);
     if let Err(error) = crate::thread_manager::spawn_thread("Schoology onboarding", move || {
-        let result = task().handle_err("Could not verify Schoology account").map_err(|_| "Could not verify your Schoology account. Check your login or API credentials and try again.");
+        let result = task().handle_err("Could not verify Schoology account").map_err(|_| "Could not verify your Schoology account. Check your login and try again.");
         let _ = weak.upgrade_in_event_loop(move |ui| {
             ui.global::<OnboardingUi>().set_busy(false);
             match result {
@@ -407,6 +287,12 @@ fn worker(
         return Err(error.into());
     }
     Ok(())
+}
+
+fn user_id_from_home(body: &str) -> Option<String> {
+    let rest = body.split_once("\"userId\":")?.1.trim_start_matches('"');
+    let id: String = rest.chars().take_while(char::is_ascii_digit).collect();
+    (!id.is_empty()).then_some(id)
 }
 
 fn valid_subdomain(value: &str) -> bool {

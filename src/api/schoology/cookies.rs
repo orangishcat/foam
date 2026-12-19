@@ -35,7 +35,6 @@ impl SessionCookies {
         let key = account.cookie_key.clone();
         let value = &account.cookie_value;
         let mut acc = account.clone();
-        acc.api_client = Default::default();
         acc.internal_client = Default::default();
         acc.cookies = Default::default();
         let jar = Jar::default();
