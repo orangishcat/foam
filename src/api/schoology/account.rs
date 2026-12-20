@@ -132,6 +132,11 @@ impl Account for SchoologyAccountConfig {
         update_result.map_err(|error| anyhow::anyhow!("{error}"))
     }
 
+    fn refresh_courses(&self) -> anyhow::Result<()> {
+        self.scrape_course_metadata()
+            .map_err(|error| anyhow::anyhow!("{error}"))
+    }
+
     fn refresh_folder(&self, course_id: &str, folder_id: &str) -> anyhow::Result<()> {
         let _reset = ResetProgress(FOLDER_PROGRESS_PRIORITY, ui::ProgressTask::Folder);
         ui::publish_progress(1.0, FOLDER_PROGRESS_PRIORITY, ui::ProgressTask::Folder);

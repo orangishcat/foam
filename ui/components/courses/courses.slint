@@ -9,6 +9,7 @@ import { ScreenTopBar } from "../screen-top-bar.slint";
 export global CoursesMenu {
     public function activate(index: int) {
         if index == 0 { CoursesUi.show-hidden = !CoursesUi.show-hidden; }
+        else if index == 1 { CoursesUi.refresh-courses(); }
     }
 }
 

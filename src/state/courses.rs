@@ -78,7 +78,7 @@ impl State for CourseState {
             },
             &["H"],
             true,
-        )]
+        ), menu_item("Refresh courses", &["Control", "R"], true)]
     }
 }
 
@@ -99,6 +99,12 @@ impl CourseState {
                         .and_then(|index| index.parse().ok())
                 })
                 .unwrap_or(-1)
+        });
+        let weak = ui.as_weak();
+        global.on_refresh_courses(move || {
+            if weak.upgrade().is_some() {
+                Self::refresh_courses();
+            }
         });
         let weak = ui.as_weak();
         global.on_reorder(move |from, to| {
@@ -441,6 +447,22 @@ impl CourseState {
             }
         }
         Self::spawn_folder_refresh(course, folder_id);
+    }
+
+    /// Rescrape course metadata from Schoology without touching materials or grades.
+    pub fn refresh_courses() {
+        let result = thread_manager::spawn_thread("refresh courses", move || {
+            match crate::account::active_account().and_then(|account| account.refresh_courses()) {
+                Ok(()) => {
+                    log::info!("Refreshed courses");
+                    ui::sync_ui();
+                }
+                Err(error) => ui::show_error(format!("Refreshing courses failed: {error}")),
+            }
+        });
+        if let Err(error) = result {
+            ui::show_error(format!("Starting course refresh failed: {error}"));
+        }
     }
 
     /// Refresh the active folder of the course open in the UI, regardless of staleness.

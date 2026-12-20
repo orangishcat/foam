@@ -100,13 +100,9 @@ pub(crate) fn write_course_on(connection: &Connection, course: &Course) -> anyho
     Ok(())
 }
 
-/// Persist a fetched course and its hierarchy atomically. Existing assignment state wins.
-pub fn store_course(course: &Course, root: &Folder) -> anyhow::Result<()> {
-    let mut connection = database::connection()?;
-    let transaction = connection.transaction()?;
-    let mut course = course.clone();
+fn preserve_course_state_on(connection: &Connection, course: &mut Course) -> anyhow::Result<()> {
     if let Some(current) = database::read_from::<Course>(
-        &transaction,
+        connection,
         "SELECT * FROM courses WHERE course_id = ?",
         params![course.course_id],
     )?
@@ -115,8 +111,33 @@ pub fn store_course(course: &Course, root: &Folder) -> anyhow::Result<()> {
     {
         course.aliases = current.aliases;
         course.period = current.period;
+        if course.course_code.is_empty() {
+            course.course_code = current.course_code;
+        }
+        if course.section_code.is_empty() {
+            course.section_code = current.section_code;
+        }
     }
+    Ok(())
+}
+
+/// Persist a fetched course and its hierarchy atomically. Existing assignment state wins.
+pub fn store_course(course: &Course, root: &Folder) -> anyhow::Result<()> {
+    let mut connection = database::connection()?;
+    let transaction = connection.transaction()?;
+    let mut course = course.clone();
+    preserve_course_state_on(&transaction, &mut course)?;
     write_course_on(&transaction, &course)?;
     super::material::store_scraped_hierarchy_on(&transaction, &course.course_id, root)?;
+    Ok(transaction.commit()?)
+}
+
+/// Persist only course metadata, leaving cached materials and assignments untouched.
+pub fn store_course_metadata(course: &Course) -> anyhow::Result<()> {
+    let mut connection = database::connection()?;
+    let transaction = connection.transaction()?;
+    let mut course = course.clone();
+    preserve_course_state_on(&transaction, &mut course)?;
+    write_course_on(&transaction, &course)?;
     Ok(transaction.commit()?)
 }

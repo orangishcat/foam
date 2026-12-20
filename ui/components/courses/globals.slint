@@ -25,6 +25,7 @@ export global CoursesUi {
     callback open-with-image(string, image);
     callback open-folder(string, string);
     callback refresh-active-folder();
+    callback refresh-courses();
     in-out property <[CourseItem]> courses;
     in-out property <int> period-character-count: 1;
     callback reorder(int, int);
