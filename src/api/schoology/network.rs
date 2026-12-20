@@ -129,7 +129,26 @@ impl SchoologyAccountConfig {
     pub fn internal_get_json<T: DeserializeOwned>(&self, route: &str) -> RequestResult<T> {
         let text = self.internal_get_text(route)?;
         log::debug!("response for {route}: {}", &text[..text.len().min(4096)]);
-        serde_json::from_str(&text).map_err(Into::into)
+        match serde_json::from_str(&text) {
+            Ok(value) => Ok(value),
+            Err(error) => {
+                // An expired session can be served as a 200 HTML page instead of a login
+                // redirect. Treat an unparseable body as a failed request and recover once.
+                log::warn!("Schoology returned unparseable JSON for {route}: {error}");
+                self.recover_session()?;
+                let text = self.internal_get_text(route)?;
+                serde_json::from_str(&text).map_err(Into::into)
+            }
+        }
+    }
+
+    /// Sign in again through the hidden webview, unless another worker already refreshed
+    /// the session.
+    fn recover_session(&self) -> RequestResult<()> {
+        let url = self.internal_url("/")?.parse()?;
+        let jar = self.session_cookies()?;
+        let cookie = jar.cookies(&url);
+        super::session::recover(self, &jar, cookie)
     }
 
     fn internal_client(&self) -> RequestResult<&Client> {
@@ -161,8 +180,15 @@ impl SchoologyAccountConfig {
     }
 }
 
+/// A session that has expired is redirected through the school's SSO provider, which ends
+/// on another host (such as `login.microsoftonline.com`) even when the response is a 200.
 fn is_login_redirect(response: &Response) -> bool {
     response.status() == reqwest::StatusCode::UNAUTHORIZED
+        || !is_schoology_host(response.url().host_str().unwrap_or_default())
         || response.url().path().starts_with("/login")
         || response.url().path().starts_with("/users/login")
+}
+
+fn is_schoology_host(host: &str) -> bool {
+    host == "schoology.com" || host.ends_with(".schoology.com")
 }
