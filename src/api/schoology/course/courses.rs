@@ -1,5 +1,3 @@
-use std::io;
-
 use serde::{Deserialize, Deserializer};
 
 use crate::{
@@ -55,16 +53,6 @@ where
 }
 
 impl SchoologyAccountConfig {
-    pub fn section_course_title(&self, id: &str) -> RequestResult<String> {
-        self.scrape_course_list()?
-            .into_iter()
-            .find(|course| course.course_id == id)
-            .map(|course| course.course_title)
-            .ok_or_else(|| {
-                io::Error::other(format!("section {id} is not listed in {COURSES_ROUTE}")).into()
-            })
-    }
-
     /// Fetch every configured-user section and coerce it, including its complete
     /// material tree, into unified course models.
     pub fn scrape_courses(&self) -> RequestResult<Vec<Course>> {

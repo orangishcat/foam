@@ -123,11 +123,11 @@ impl SchoologyAccountConfig {
         if let Some(course) = crate::types::course::course(&n.course_id)? {
             return Ok(course);
         }
-        // fetch without holding the state lock; schoology section ids are sometimes incorrect for some reason
-        let title = self.section_course_title(&n.course_id)?;
+        // Resolve against already-synced courses instead of scraping the course list.
+        // Section ids are sometimes incorrect, but the notification carries the title.
         Ok(crate::types::course::resolve_course_alias(
             &n.course_id,
-            &title,
+            &n.course_title,
         )?)
     }
 
