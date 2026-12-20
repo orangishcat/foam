@@ -121,7 +121,7 @@ export component SchoologyOnboarding inherits Rectangle {
                 Text {
                     text: OnboardingUi.step == 1 ? "Enter your Schoology subdomain."
                         : OnboardingUi.step == 2 ? "Log in to Schoology in the panel on the right. Click Next when you are signed in."
-                        : "Click \"Export\" at the bottom of your screen, then \"Share Calendar\" in the popup, then paste your calendar feed link below.";
+                        : "Click \"Export\" at the bottom of your screen, then \"Share Calendar\" in the popup, then paste your calendar feed link below. If the share calendar feature is disabled, enable it first in your settings.";
                     wrap: word-wrap;
                     line-height-factor: 1.25;
                     color: UiState.theme.colors.text-secondary;

@@ -1,3 +1,4 @@
-**Fixed**
+**Changed**
 
-- MacOS keyboard shortcuts now work in WebViews
+- Onboarding no longer needs your Schoology API key
+- Importing is done entirely through internal APIs
