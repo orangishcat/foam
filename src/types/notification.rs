@@ -6,7 +6,7 @@ use anyhow;
 use chrono::{DateTime, Local};
 use serde::{Deserialize, Serialize};
 
-use super::material::MaterialType;
+use super::{assignment::Assignment, material::MaterialType};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -39,8 +39,14 @@ impl Notification {
     }
 }
 
+/// Fill in missing notification course IDs and refresh grade subtitles from cached data.
+pub fn repair_notifications() -> anyhow::Result<()> {
+    repair_missing_courses()?;
+    repair_grade_subtitles()
+}
+
 /// Fill in missing notification course IDs from the cached material hierarchy.
-pub fn repair_missing_courses() -> anyhow::Result<usize> {
+fn repair_missing_courses() -> anyhow::Result<usize> {
     database::execute(
         "UPDATE notifications
          SET course_id = (
@@ -58,8 +64,44 @@ pub fn repair_missing_courses() -> anyhow::Result<usize> {
     )
 }
 
+/// Refresh subtitles for posted grade notifications from their cached assignments.
+fn repair_grade_subtitles() -> anyhow::Result<()> {
+    let subtitles = database::from_sql_map(
+        "SELECT a.score, a.max_points, a.letter_grade, n.resource_id
+         FROM notifications n
+         JOIN assignments a ON a.id = n.resource_id
+         WHERE n.event = 'grade_updated'
+           AND (
+               SELECT COUNT(*) FROM assignments other WHERE other.id = n.resource_id
+           ) = 1"
+            .to_owned(),
+        &[],
+        |row| {
+            let assignment = Assignment {
+                score: row.get("score")?,
+                max_points: row.get("max_points")?,
+                letter_grade: row.get("letter_grade")?,
+                ..Default::default()
+            };
+            Ok((
+                assignment.grade_subtitle(),
+                row.get::<_, String>("resource_id")?,
+            ))
+        },
+    )?;
+    let params: Vec<(&str, &str)> = subtitles
+        .iter()
+        .map(|(subtitle, resource_id)| (subtitle.as_str(), resource_id.as_str()))
+        .collect();
+    database::bulk_execute(
+        "UPDATE notifications SET subtitle = ?1 WHERE resource_id = ?2 AND event = 'grade_updated'"
+            .to_owned(),
+        params,
+    )?;
+    Ok(())
+}
+
 pub fn notifications() -> anyhow::Result<Vec<Notification>> {
-    repair_missing_courses()?;
     database::from_sql(
         "SELECT * FROM notifications ORDER BY julianday(created) DESC, seq".to_owned(),
         &[],

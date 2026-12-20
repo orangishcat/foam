@@ -57,4 +57,14 @@ impl Assignment {
     pub fn is_scored(&self) -> bool {
         self.score.is_some() || self.letter_grade.is_some()
     }
+    pub fn grade_subtitle(&self) -> String {
+        match (&self.score, &self.letter_grade) {
+            (Some(score), Some(letter)) => {
+                format!("{score} / {} ({letter})", self.max_points)
+            }
+            (Some(score), None) => format!("{score} / {}", self.max_points),
+            (None, Some(letter)) => letter.clone(),
+            (None, None) => String::new(),
+        }
+    }
 }

@@ -16,14 +16,13 @@ use crate::{
     thread_manager,
     types::{
         material::MaterialType,
-        notification::{Notification, NotificationEvent, repair_missing_courses},
+        notification::{Notification, NotificationEvent, repair_notifications},
     },
     ui,
 };
 
 impl State for NotificationState {
     fn sync_ui(&self, ui: &AppWindow) -> anyhow::Result<()> {
-        repair_missing_courses()?;
         let notifications = database::from_sql_map(
             "SELECT n.*, COALESCE(c.course_title, NULLIF(n.course_title, ''), 'Unknown course') AS display_course
              FROM notifications n LEFT JOIN courses c ON n.course_id = c.course_id
@@ -174,6 +173,9 @@ impl NotificationState {
 
     fn fast_sync() {
         let result = crate::account::active_account().and_then(|account| account.fast_sync());
+        if let Err(err) = repair_notifications() {
+            ui::show_error(format!("Repairing notifications failed: {err}"));
+        }
         {
             let notif = &mut state().notif;
             notif.is_fast_syncing = false;
