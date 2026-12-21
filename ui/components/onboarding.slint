@@ -22,7 +22,7 @@ component OnboardingLineEdit inherits LineEdit {
 }
 
 export component SchoologyOnboarding inherits Rectangle {
-    background: UiState.theme.colors.background;
+    background: Theme.active.colors.background;
     in property <length> sidebar-width;
     in property <bool> custom-titlebar;
     private property <bool> subdomain-focused;
@@ -67,7 +67,7 @@ export component SchoologyOnboarding inherits Rectangle {
             y: OnboardingUi.step == 0 ? (content.height - 7.25rem) / 2 : 2rem;
             text: OnboardingUi.step == 0 ? "Welcome to Foam" : "Add Schoology account";
             font-size: 1.75rem;
-            color: UiState.theme.colors.text-base;
+            color: Theme.active.colors.text-base;
         }
 
         if OnboardingUi.step == 0: add-account := HoverableButton {
@@ -76,9 +76,9 @@ export component SchoologyOnboarding inherits Rectangle {
             width: account-label.preferred-width + 4rem;
             height: 3.25rem;
             border-radius: 0.375rem;
-            background: self.pressed ? UiState.theme.colors.elevate-2
-                : self.has-hover || self.has-focus ? UiState.theme.colors.surface-hover
-                : UiState.theme.colors.elevate-2;
+            background: self.pressed ? Theme.active.colors.elevate-2
+                : self.has-hover || self.has-focus ? Theme.active.colors.surface-hover
+                : Theme.active.colors.elevate-2;
             text: "Add Schoology account";
             clicked => { OnboardingUi.next(); }
             HorizontalLayout {
@@ -93,7 +93,7 @@ export component SchoologyOnboarding inherits Rectangle {
 
                 account-label := Text {
                     text: add-account.text;
-                    color: UiState.theme.colors.text-secondary;
+                    color: Theme.active.colors.text-secondary;
                     vertical-alignment: center;
                 }
             }
@@ -113,7 +113,7 @@ export component SchoologyOnboarding inherits Rectangle {
                     Text {
                         text: "Add Schoology account";
                         font-size: 1.75rem;
-                        color: UiState.theme.colors.text-base;
+                        color: Theme.active.colors.text-base;
                         wrap: word-wrap;
                     }
                 }
@@ -124,14 +124,14 @@ export component SchoologyOnboarding inherits Rectangle {
                         : "Click \"Export\" at the bottom of your screen, then \"Share Calendar\" in the popup, then paste your calendar feed link below. If the share calendar feature is disabled, enable it first in your settings.";
                     wrap: word-wrap;
                     line-height-factor: 1.25;
-                    color: UiState.theme.colors.text-secondary;
+                    color: Theme.active.colors.text-secondary;
                 }
 
                 if OnboardingUi.step == 1: HorizontalLayout {
                     spacing: 0px;
                     Text {
                         text: "https://";
-                        color: UiState.theme.colors.text-secondary;
+                        color: Theme.active.colors.text-secondary;
                         vertical-alignment: center;
                     }
 
@@ -144,7 +144,7 @@ export component SchoologyOnboarding inherits Rectangle {
 
                     Text {
                         text: ".schoology.com";
-                        color: UiState.theme.colors.text-secondary;
+                        color: Theme.active.colors.text-secondary;
                         vertical-alignment: center;
                     }
                 }
@@ -158,7 +158,7 @@ export component SchoologyOnboarding inherits Rectangle {
                 Text {
                     text: OnboardingUi.error;
                     wrap: word-wrap;
-                    color: UiState.theme.colors.text-secondary;
+                    color: Theme.active.colors.text-secondary;
                 }
 
                 Rectangle {
@@ -181,7 +181,7 @@ export component SchoologyOnboarding inherits Rectangle {
 
                     Text {
                         text: "Step \{OnboardingUi.step} of 3";
-                        color: UiState.theme.colors.text-secondary;
+                        color: Theme.active.colors.text-secondary;
                         vertical-alignment: center;
                     }
                 }
@@ -194,6 +194,6 @@ export component SchoologyOnboarding inherits Rectangle {
         y: root.viewer-y;
         width: root.viewer-width;
         height: root.viewer-height;
-        background: UiState.theme.colors.surface-overlay;
+        background: Theme.active.colors.surface-overlay;
     }
 }

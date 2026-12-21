@@ -1,5 +1,6 @@
 import { UiState } from "../globals.slint";
 import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../palette.slint";
 
 export component LineEdit inherits Rectangle {
     in-out property <string> text <=> input.text;
@@ -21,9 +22,9 @@ export component LineEdit inherits Rectangle {
     horizontal-stretch: 1;
     vertical-stretch: 0;
     border-radius: 4px;
-    background: UiState.theme.colors.elevate-2;
+    background: Theme.active.colors.elevate-2;
     border-width: 0.0625rem;
-    border-color: UiState.theme.colors.border;
+    border-color: Theme.active.colors.border;
     public function cut() { input.cut(); }
     public function copy() { input.copy(); }
     public function paste() { input.paste(); }
@@ -75,7 +76,7 @@ export component LineEdit inherits Rectangle {
                     alignment: center;
                     Image {
                         source: icon;
-                        colorize: UiState.theme.colors.text-tertiary;
+                        colorize: Theme.active.colors.text-tertiary;
                         width: 1rem;
                         height: 1rem;
                         vertical-alignment: center;
@@ -111,9 +112,9 @@ export component LineEdit inherits Rectangle {
                             read-only: root.read-only;
                             wrap: root.wrap ? word-wrap : no-wrap;
                             vertical-alignment: root.wrap ? TextVerticalAlignment.top : TextVerticalAlignment.center;
-                            color: UiState.theme.colors.text-strong;
-                            selection-background-color: UiState.theme.colors.border;
-                            selection-foreground-color: UiState.theme.colors.text-strong;
+                            color: Theme.active.colors.text-strong;
+                            selection-background-color: Theme.active.colors.border;
+                            selection-foreground-color: Theme.active.colors.text-strong;
                             key-pressed(event) => {
                                 if root.key-pressed(event) == EventResult.accept {
                                     return accept;
@@ -152,7 +153,7 @@ export component LineEdit inherits Rectangle {
                         height: parent.height;
                         visible: input.text.is-empty;
                         text: root.placeholder-text;
-                        color: UiState.theme.colors.text-muted;
+                        color: Theme.active.colors.text-muted;
                         vertical-alignment: top;
                         horizontal-alignment: left;
                     }

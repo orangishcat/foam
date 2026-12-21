@@ -3,6 +3,7 @@ import { Row } from "row.slint";
 import { CoursesUi } from "../courses/globals.slint";
 import { UiState } from "../../globals.slint";
 import { CourseTab, MaterialItem } from "../../types/course-ui.slint";
+import { Theme } from "../../palette.slint";
 
 export component Sidebar inherits Rectangle {
     in property <CourseTab> tab;
@@ -11,7 +12,7 @@ export component Sidebar inherits Rectangle {
 
     width: 12.5rem;
     background: {
-        let c = UiState.theme.colors.background.to-oklch();
+        let c = Theme.active.colors.background.to-oklch();
         oklch(c.lightness - 0.03, c.chroma, c.hue, c.alpha)
     };
     VerticalLayout {

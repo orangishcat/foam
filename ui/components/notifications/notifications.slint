@@ -33,7 +33,7 @@ export component Notifications inherits FocusScope {
     focus-on-click: false;
     init => { root.focus(); }
     Rectangle {
-        background: UiState.theme.colors.background;
+        background: Theme.active.colors.background;
     }
 
     VerticalLayout {
@@ -71,10 +71,10 @@ export component Notifications inherits FocusScope {
                                     border-radius: 0.3125rem;
                                     border-width: 0.0625rem;
                                     height: min(7.5rem, max(1.875rem, self.preferred-height));
-                                    border-color: UiState.theme.colors.border;
+                                    border-color: Theme.active.colors.border;
                                     background: NotificationUi.selected-notification.id == notif.id
-                                        ? UiState.theme.colors.border-strong : action.has-hover || action.has-focus
-                                        ? UiState.theme.colors.surface-hover : UiState.theme.colors.elevate-2;
+                                        ? Theme.active.colors.border-strong : action.has-hover || action.has-focus
+                                        ? Theme.active.colors.surface-hover : Theme.active.colors.elevate-2;
 
                                     preferred-height: title.preferred-height + course.preferred-height
                                         + content.padding-top + content.padding-bottom + 2rem;
@@ -91,7 +91,7 @@ export component Notifications inherits FocusScope {
                                             width: 0.625rem;
                                             height: 0.625rem;
                                             border-radius: 0.3125rem;
-                                            background: notif.unread ? UiState.theme.colors.secondary : transparent;
+                                            background: notif.unread ? Theme.active.colors.secondary : transparent;
                                             cross-axis-self-alignment: center;
                                         }
 
@@ -124,7 +124,7 @@ export component Notifications inherits FocusScope {
                                             spacing: 0.25rem;
                                             title := Text {
                                                 text: notif.title;
-                                                color: UiState.theme.colors.text-base;
+                                                color: Theme.active.colors.text-base;
                                                 font-size: 1.125rem;
                                                 font-weight: 700;
                                                 vertical-alignment: bottom;
@@ -132,7 +132,7 @@ export component Notifications inherits FocusScope {
                                             }
 
                                             course := Text {
-                                                color: UiState.theme.colors.text-muted;
+                                                color: Theme.active.colors.text-muted;
                                                 font-size: 0.75rem;
                                                 text: notif.subtitle + (notif.subtitle.is-empty ? "" : " • ") + notif.course;
                                                 vertical-alignment: top;

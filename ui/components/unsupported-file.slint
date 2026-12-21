@@ -1,6 +1,7 @@
 import { UiState } from "../globals.slint";
 import { FilledButton } from "@vivi/magic.slint";
 import { HoverableButton } from "hoverable-button.slint";
+import { Theme } from "../palette.slint";
 
 export component UnsupportedFile inherits VerticalLayout {
     in property <string> extension;
@@ -16,7 +17,7 @@ export component UnsupportedFile inherits VerticalLayout {
     vertical-stretch: 0;
     Text {
         text: "This file type" + (root.extension.is-empty ? "" : " (." + root.extension + ")") + " is not supported.";
-        color: UiState.theme.colors.text-strong;
+        color: Theme.active.colors.text-strong;
         wrap: word-wrap;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -31,7 +32,7 @@ export component UnsupportedFile inherits VerticalLayout {
         Text {
             font-size: 0.75rem;
             text: "for viewing office documents like this one,";
-            color: UiState.theme.colors.text-secondary;
+            color: Theme.active.colors.text-secondary;
             wrap: word-wrap;
             horizontal-alignment: center;
             vertical-stretch: 0;
@@ -44,7 +45,7 @@ export component UnsupportedFile inherits VerticalLayout {
             Text {
                 font-size: 0.75rem;
                 text: "i recommend";
-                color: UiState.theme.colors.text-secondary;
+                color: Theme.active.colors.text-secondary;
                 vertical-alignment: center;
                 horizontal-stretch: 0;
             }
@@ -59,14 +60,14 @@ export component UnsupportedFile inherits VerticalLayout {
                 link-text := Text {
                     font-size: 0.75rem;
                     text: "LibreOffice";
-                    color: UiState.theme.colors.secondary;
+                    color: Theme.active.colors.secondary;
                     horizontal-alignment: center;
                 }
 
                 Rectangle {
                     y: parent.height - 0.0625rem;
                     height: 0.0625rem;
-                    background: UiState.theme.colors.secondary;
+                    background: Theme.active.colors.secondary;
                 }
             }
         }
@@ -74,7 +75,7 @@ export component UnsupportedFile inherits VerticalLayout {
     if root.error != "": Text {
         font-size: 0.75rem;
         text: root.error;
-        color: UiState.theme.colors.text-secondary;
+        color: Theme.active.colors.text-secondary;
         wrap: word-wrap;
         horizontal-alignment: center;
         horizontal-stretch: 1;

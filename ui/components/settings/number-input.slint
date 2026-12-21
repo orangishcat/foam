@@ -1,19 +1,21 @@
 import { UiState } from "../../globals.slint";
 import { LineEdit } from "../line-edit.slint";
 import { HoverableButton } from "../hoverable-button.slint";
+import { Theme } from "../../palette.slint";
+
 export component IntInput inherits Rectangle {
     in-out property <int> value;
     callback edited(int);
 
     border-width: 0.0625rem;
-    border-color: UiState.theme.colors.surface-hover;
-    background: UiState.theme.colors.elevate-1;
+    border-color: Theme.active.colors.surface-hover;
+    background: Theme.active.colors.elevate-1;
     border-radius: 0.25rem;
     clip: true;
 
     HorizontalLayout {
         HoverableButton {
-            background: self.has-hover ? UiState.theme.colors.surface-hover : transparent;
+            background: self.has-hover ? Theme.active.colors.surface-hover : transparent;
             clicked => {
                 value -= 1;
                 edited(value);
@@ -32,7 +34,7 @@ export component IntInput inherits Rectangle {
         Rectangle {
             width: 1px;
             horizontal-stretch: 0;
-            background: UiState.theme.colors.surface-hover;
+            background: Theme.active.colors.surface-hover;
         }
 
         VerticalLayout {
@@ -62,11 +64,11 @@ export component IntInput inherits Rectangle {
         Rectangle {
             width: 1px;
             horizontal-stretch: 0;
-            background: UiState.theme.colors.surface-hover;
+            background: Theme.active.colors.surface-hover;
         }
 
         HoverableButton {
-            background: self.has-hover ? UiState.theme.colors.surface-hover : transparent;
+            background: self.has-hover ? Theme.active.colors.surface-hover : transparent;
             clicked => {
                 value += 1;
                 edited(value);

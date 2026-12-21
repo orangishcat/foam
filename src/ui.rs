@@ -2,7 +2,8 @@ use slint::{ComponentHandle, ToSharedString};
 use std::{sync::Mutex, time::Duration};
 
 use crate::{
-    AppWindow, ColorPalette, UiState, database, state::state::state, types::assignment::Assignment,
+    AppWindow, ColorPalette, Theme, UiState, database, state::state::state,
+    types::assignment::Assignment,
 };
 
 #[derive(Clone, Copy)]
@@ -25,7 +26,7 @@ impl ProgressTask {
 }
 
 pub(crate) fn progress_color(ui: &AppWindow, percent: f64) -> slint::Color {
-    let theme = ui.global::<UiState>().get_theme();
+    let theme = ui.global::<Theme>().get_active();
     let level = (((percent / 100.0) * 9.0).floor() as usize).clamp(1, 9);
     match level {
         1 => theme.colors.progress_1,
@@ -51,7 +52,7 @@ fn progress_percent(assignment: &Assignment) -> Option<f64> {
 }
 
 pub(crate) fn grade_color(ui: &AppWindow, course: &str, id: &str) -> slint::Color {
-    let theme = ui.global::<UiState>().get_theme();
+    let theme = ui.global::<Theme>().get_active();
     let assignment = database::from_sql::<Assignment>(
         "SELECT * FROM assignments WHERE course_id = ? AND id = ?".to_owned(),
         &[&course, &id],
@@ -93,7 +94,7 @@ pub fn publish_progress(progress: f32, priority: u8, task: ProgressTask) {
             .expect("progress lock is poisoned")
             .accept(progress, priority)
         {
-            let color = task.color(&ui.global::<UiState>().get_theme());
+            let color = task.color(&ui.global::<Theme>().get_active());
             let global = ui.global::<crate::NotificationUi>();
             global.set_progress_color(color);
             global.set_progress(progress);

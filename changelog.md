@@ -1,6 +1,4 @@
-**Added**
+**Fixed**
 
-- Courses can now be selected, with double-click to open course
-- `D` to hide the selected course
-- `Shift+Up` to move the selected course up
-- `Shift+Down` to move the selected course down
+- the Maximize button on the window bar on Windows now works
+- "It's empty in here" when opening an empty folder or course

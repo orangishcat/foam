@@ -5,6 +5,7 @@ import { Screen } from "../types/screen.slint";
 import { UiState } from "../globals.slint";
 import { CoursesUi } from "courses/globals.slint";
 import { NotificationUi } from "notifications/globals.slint";
+import { Theme } from "../palette.slint";
 import { Materials } from "materials/materials.slint";
 
 component NavigationItem inherits Rectangle {
@@ -17,12 +18,12 @@ component NavigationItem inherits Rectangle {
 
     in property <Screen> change-to;
     in property <float> progress: 0;
-    in property <color> progress-color: UiState.theme.overrides.progress-notifications;
+    in property <color> progress-color: Theme.active.overrides.progress-notifications;
     in property <int> unread-count: 0;
 
     height: 2.75rem;
     border-radius: 0.375rem;
-    background: UiState.screen == change-to ? UiState.theme.colors.elevate-2 : (action.has-hover || action.has-focus ? UiState.theme.colors.surface-hover : transparent);
+    background: UiState.screen == change-to ? Theme.active.colors.elevate-2 : (action.has-hover || action.has-focus ? Theme.active.colors.surface-hover : transparent);
 
     action := HoverableButton {
         enabled: UiState.screen != Screen.onboarding;
@@ -38,13 +39,13 @@ component NavigationItem inherits Rectangle {
                 Text {
                     font-size: 0.75rem;
                     text: root.label;
-                    color: UiState.theme.colors.text-base;
+                    color: Theme.active.colors.text-base;
                 }
 
                 if !root.shortcut.is-empty: Text {
                     font-size: 0.75rem;
                     text: UiState.shortcut-modifier + "+" + root.shortcut;
-                    color: UiState.theme.colors.text-secondary;
+                    color: Theme.active.colors.text-secondary;
                 }
             }
         }
@@ -57,7 +58,7 @@ component NavigationItem inherits Rectangle {
 
     Image {
         source: icon;
-        colorize: UiState.theme.colors.text-secondary;
+        colorize: Theme.active.colors.text-secondary;
     }
 
     if root.unread-count > 0: Rectangle {
@@ -66,10 +67,10 @@ component NavigationItem inherits Rectangle {
         x: parent.width - self.width * 1.5;
         y: parent.height - self.height * 1.5;
         border-radius: self.width / 2;
-        background: UiState.theme.colors.primary;
+        background: Theme.active.colors.primary;
         count := Text {
             text: root.unread-count;
-            color: UiState.theme.colors.text-base;
+            color: Theme.active.colors.text-base;
             font-size: 0.6875rem;
             font-weight: 700;
             horizontal-alignment: center;
@@ -83,7 +84,7 @@ export component Sidebar inherits Rectangle {
     in property <bool> minimized: true;
 
     width: minimized ? 3.75rem : 15rem;
-    background: UiState.theme.colors.sidebar;
+    background: Theme.active.colors.sidebar;
 
     VerticalLayout {
         padding-left: 0.5rem;
@@ -136,7 +137,7 @@ export component Sidebar inherits Rectangle {
 
         Rectangle {
             border-width: 0.0625rem;
-            border-color: UiState.theme.colors.elevate-2;
+            border-color: Theme.active.colors.elevate-2;
             height: 0.0625rem;
         }
 
@@ -153,8 +154,8 @@ export component Sidebar inherits Rectangle {
                     height: 2.75rem;
                     border-radius: 0.375rem;
                     background: (UiState.screen == Screen.materials || UiState.screen == Screen.assignment) && CoursesUi.active-tab == index
-                        ? UiState.theme.colors.elevate-2
-                        : tab-action.has-hover || tab-action.has-focus ? UiState.theme.colors.surface-hover : transparent;
+                        ? Theme.active.colors.elevate-2
+                        : tab-action.has-hover || tab-action.has-focus ? Theme.active.colors.surface-hover : transparent;
                     accessible-role: button;
                     accessible-label: tab.title;
                     Rectangle {
@@ -163,7 +164,7 @@ export component Sidebar inherits Rectangle {
                         x: (parent.width - self.width) / 2;
                         y: (parent.height - self.height) / 2;
                         border-radius: 0.9375rem;
-                        background: UiState.theme.colors.border-subtle;
+                        background: Theme.active.colors.border-subtle;
                         clip: true;
                         Image {
                             source: tab.image;
@@ -181,11 +182,11 @@ export component Sidebar inherits Rectangle {
                             overflow: elide;
                             horizontal-alignment: center;
                             vertical-alignment: center;
-                            color: UiState.theme.colors.text-base;
+                            color: Theme.active.colors.text-base;
                         }
                         if UiState.shift-held && tab-action.has-hover: Image {
                             source: @image-url("../icons/x.svg");
-                            colorize: UiState.theme.colors.primary-strong;
+                            colorize: Theme.active.colors.primary-strong;
                             width: parent.width;
                             height: parent.height;
                         }
@@ -208,13 +209,13 @@ export component Sidebar inherits Rectangle {
                                 Text {
                                     font-size: 0.75rem;
                                     text: tab.title;
-                                    color: UiState.theme.colors.text-base;
+                                    color: Theme.active.colors.text-base;
                                 }
 
                                 if index < 5: Text {
                                     font-size: 0.75rem;
                                     text: UiState.shortcut-modifier + "+" + (index + 5);
-                                    color: UiState.theme.colors.text-muted;
+                                    color: Theme.active.colors.text-muted;
                                 }
                             }
                         }

@@ -2,10 +2,11 @@ import { SelectedItemAction } from "../selected-item-action.slint";
 import { DashboardUi } from "globals.slint";
 import { UiState } from "../../globals.slint";
 import { BottomBarFrame } from "../bottom-bar-frame.slint";
+import { Theme } from "../../palette.slint";
 
 export component DashboardBottomBar inherits BottomBarFrame {
     if !DashboardUi.selected-assignment.id.is-empty: Rectangle {
-        background: UiState.theme.colors.bottom-bar;
+        background: Theme.active.colors.bottom-bar;
         width: 3rem + inner.preferred-width;
         x: (parent.width - self.width) / 2;
         inner := HorizontalLayout {

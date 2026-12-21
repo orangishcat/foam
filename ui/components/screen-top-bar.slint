@@ -1,6 +1,7 @@
 import { UiState } from "../globals.slint";
 import { TopBarFrame } from "top-bar-frame.slint";
 import { WindowChrome } from "../globals.slint";
+import { Theme } from "../palette.slint";
 
 export component ScreenTopBar inherits TopBarFrame {
     in property <string> title;
@@ -17,13 +18,13 @@ export component ScreenTopBar inherits TopBarFrame {
                 width: 0.875rem;
                 height: 0.875rem;
                 source: root.icon;
-                colorize: UiState.theme.colors.primary-hover;
+                colorize: Theme.active.colors.primary-hover;
             }
         }
 
         Text {
             text: root.title;
-            color: UiState.theme.colors.text-secondary;
+            color: Theme.active.colors.text-secondary;
             font-size: 0.75rem;
             vertical-alignment: center;
         }
@@ -34,7 +35,7 @@ export component ScreenTopBar inherits TopBarFrame {
 
         if !UiState.top-right-text.is-empty: Text {
             text: UiState.top-right-text;
-            color: UiState.theme.colors.text-secondary;
+            color: Theme.active.colors.text-secondary;
             font-size: 0.75rem;
             vertical-alignment: center;
         }

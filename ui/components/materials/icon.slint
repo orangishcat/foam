@@ -1,4 +1,5 @@
 import { UiState } from "../../globals.slint";
+import { Theme } from "../../palette.slint";
 
 export component Icon inherits Image {
     in property <string> kind;
@@ -9,11 +10,11 @@ export component Icon inherits Image {
         : kind == "assignment" ? @image-url("../../icons/circle-check-big.svg")
         : @image-url("../../icons/file-text.svg");
     colorize: icon-color == transparent
-        ? (kind == "course" ? UiState.theme.colors.primary-hover
-        : kind == "folder" ? UiState.theme.colors.secondary-muted
-        : kind == "link" ? UiState.theme.colors.secondary-soft
-        : kind == "assignment" ? UiState.theme.colors.progress-9
-        : UiState.theme.colors.border)  // document
+        ? (kind == "course" ? Theme.active.colors.primary-hover
+        : kind == "folder" ? Theme.active.colors.secondary-muted
+        : kind == "link" ? Theme.active.colors.secondary-soft
+        : kind == "assignment" ? Theme.active.colors.progress-9
+        : Theme.active.colors.border)  // document
         : icon-color;
     vertical-alignment: center;
 }

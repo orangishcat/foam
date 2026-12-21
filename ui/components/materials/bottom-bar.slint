@@ -3,12 +3,13 @@ import { BottomBarFrame } from "../bottom-bar-frame.slint";
 import { SelectedItemAction } from "../selected-item-action.slint";
 import { MaterialUi } from "globals.slint";
 import { UiState } from "../../globals.slint";
+import { Theme } from "../../palette.slint";
 export component MaterialsBottomBar inherits BottomBarFrame {
     in-out property <CourseTab> tab;
     in-out property <int> selected-index;
 
     if selected-index >= 0 && selected-index < tab.materials.length: Rectangle {
-        background: UiState.theme.colors.bottom-bar;
+        background: Theme.active.colors.bottom-bar;
         width: 3rem + inner.preferred-width;
         x: (parent.width - self.width) / 2;
         inner := HorizontalLayout {

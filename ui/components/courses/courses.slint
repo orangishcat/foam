@@ -5,6 +5,7 @@ import { CoursesUi } from "globals.slint";
 import { CourseItem } from "../../types/course-ui.slint";
 import { CoursesBottomBar } from "bottom-bar.slint";
 import { ScreenTopBar } from "../screen-top-bar.slint";
+import { Theme } from "../../palette.slint";
 
 export global CoursesMenu {
     public function activate(index: int) {
@@ -80,7 +81,7 @@ export component Courses inherits FocusScope {
                                             height: 4.625rem;
                                             border-radius: 0.5rem;
                                             border-width: 0.0625rem;
-                                            border-color: UiState.theme.colors.border-strong;
+                                            border-color: Theme.active.colors.border-strong;
 
                                             period-input := TextInput {
                                                 x: 0.5rem;
@@ -88,7 +89,7 @@ export component Courses inherits FocusScope {
                                                 width: parent.width - 1rem;
                                                 height: parent.height - 1rem;
                                                 text: course.period;
-                                                color: UiState.theme.colors.text-secondary;
+                                                color: Theme.active.colors.text-secondary;
                                                 font-family: "monospace";
                                                 font-size: 1rem;
                                                 horizontal-alignment: center;
@@ -108,10 +109,10 @@ export component Courses inherits FocusScope {
                                             border-radius: 0.5rem;
                                             border-width: 0.0625rem;
                                             border-color: CoursesUi.selected-course.id == course.id
-                                                ? UiState.theme.colors.primary : UiState.theme.colors.border-strong;
+                                                ? Theme.active.colors.primary : Theme.active.colors.border-strong;
                                             background: course-action.has-hover || course-action.has-focus
-                                                || CoursesUi.selected-course.id == course.id ? UiState.theme.colors.surface-hover :
-                                                course.hidden ? UiState.theme.colors.elevate-1 : UiState.theme.colors.elevate-2;
+                                                || CoursesUi.selected-course.id == course.id ? Theme.active.colors.surface-hover :
+                                                course.hidden ? Theme.active.colors.elevate-1 : Theme.active.colors.elevate-2;
                                             opacity: root.drag-from == i ? 0 : 1;
 
                                             HorizontalLayout {
@@ -144,7 +145,7 @@ export component Courses inherits FocusScope {
                                                         text: course.title;
                                                         font-size: 1.125rem;
                                                         font-weight: 700;
-                                                        color: course.hidden ? UiState.theme.colors.text-muted : UiState.theme.colors.text-base;
+                                                        color: course.hidden ? Theme.active.colors.text-muted : Theme.active.colors.text-base;
                                                         overflow: elide;
                                                     }
 
@@ -154,20 +155,20 @@ export component Courses inherits FocusScope {
                                                         Text {
                                                             font-size: 0.75rem;
                                                             text: course.section + " • ID " + course.id;
-                                                            color: course.hidden ? UiState.theme.colors.text-subtle : UiState.theme.colors.text-secondary;
+                                                            color: course.hidden ? Theme.active.colors.text-subtle : Theme.active.colors.text-secondary;
                                                             overflow: elide;
                                                         }
 
                                                         if course.hidden: Text {
                                                             font-size: 0.75rem;
                                                             text: "•";
-                                                            color: UiState.theme.colors.text-subtle;
+                                                            color: Theme.active.colors.text-subtle;
                                                             overflow: elide;
                                                         }
                                                         if course.hidden: Text {
                                                             font-size: 0.75rem;
                                                             text: "Hidden";
-                                                            color: UiState.theme.colors.primary-hover;
+                                                            color: Theme.active.colors.primary-hover;
                                                             overflow: elide;
                                                         }
                                                     }
@@ -180,14 +181,14 @@ export component Courses inherits FocusScope {
                                                         width: 2rem;
                                                         border-radius: 0.625rem;
                                                         background: {
-                                                            let color = UiState.theme.colors.border.to-oklch();
+                                                            let color = Theme.active.colors.border.to-oklch();
                                                             drag-touch.has-hover ? oklch(color.lightness, color.chroma, color.hue, 0.6) : transparent
                                                         };
                                                         drag-touch := TouchArea {
                                                             mouse-cursor: grab;
                                                             Image {
                                                                 source: @image-url("../../icons/grip-horizontal.svg");
-                                                                colorize: UiState.theme.colors.border;
+                                                                colorize: Theme.active.colors.border;
                                                                 vertical-alignment: center;
                                                                 horizontal-alignment: center;
                                                             }
@@ -209,7 +210,7 @@ export component Courses inherits FocusScope {
                                                         width: 2rem;
                                                         border-radius: 0.625rem;
                                                         background: {
-                                                            let color = UiState.theme.colors.border.to-oklch();
+                                                            let color = Theme.active.colors.border.to-oklch();
                                                             hide-action.has-hover || hide-action.has-focus ? oklch(color.lightness, color.chroma, color.hue, 0.6) : transparent
                                                         };
 
@@ -223,7 +224,7 @@ export component Courses inherits FocusScope {
                                                             height: 100%;
                                                             source: course.hidden ? @image-url("../../icons/eye.svg") : @image-url("../../icons/eye-off.svg");
                                                             image-fit: contain;
-                                                            colorize: UiState.theme.colors.border;
+                                                            colorize: Theme.active.colors.border;
                                                             vertical-alignment: center;
                                                             horizontal-alignment: center;
                                                         }
@@ -272,8 +273,8 @@ export component Courses inherits FocusScope {
                         height: 4.625rem;
                         border-radius: 0.5rem;
                         border-width: 0.0625rem;
-                        border-color: UiState.theme.colors.border-strong;
-                        background: UiState.theme.colors.elevate-2;
+                        border-color: Theme.active.colors.border-strong;
+                        background: Theme.active.colors.elevate-2;
                         opacity: 0.65;
 
                         HorizontalLayout {
@@ -286,7 +287,7 @@ export component Courses inherits FocusScope {
                                     text: root.dragged-course.title;
                                     font-size: 1.125rem;
                                     font-weight: 700;
-                                    color: UiState.theme.colors.text-base;
+                                    color: Theme.active.colors.text-base;
                                     overflow: elide;
                                 }
                             }

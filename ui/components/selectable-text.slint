@@ -1,10 +1,11 @@
 import { UiState } from "../globals.slint";
+import { Theme } from "../palette.slint";
 
 export component SelectableText inherits TextInput {
     font-size: 0.75rem;
     read-only: true;
     single-line: false;
-    selection-background-color: UiState.theme.colors.secondary-selected;
-    selection-foreground-color: UiState.theme.colors.text-base;
+    selection-background-color: Theme.active.colors.secondary-selected;
+    selection-foreground-color: Theme.active.colors.text-base;
     wrap: word-wrap;
 }

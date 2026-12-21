@@ -11,6 +11,7 @@ import { SelectedItemAction } from "../selected-item-action.slint";
 import { UiState, MenubarData } from "../../globals.slint";
 import { ScreenTopBar } from "../screen-top-bar.slint";
 import { SelectedItemAction } from "../selected-item-action.slint";
+import { Theme } from "../../palette.slint";
 
 export global NewEventUi {
     in-out property <bool> visible;
@@ -63,7 +64,7 @@ export global NewEventUi {
 }
 
 export component NewEventDialog inherits Rectangle {
-    background: UiState.theme.overrides.attachment-backdrop.with-alpha(0.667);
+    background: Theme.active.overrides.attachment-backdrop.with-alpha(0.667);
     TouchArea {
         clicked => { NewEventUi.close(); }
     }
@@ -73,7 +74,7 @@ export component NewEventDialog inherits Rectangle {
         height: self.preferred-height;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        background: UiState.theme.colors.background;
+        background: Theme.active.colors.background;
         border-radius: 0.625rem;
         clip: true;
         TouchArea { }
@@ -161,8 +162,8 @@ export component NewEventDialog inherits Rectangle {
                         clicked => { date-picker.show(); }
 
                         Rectangle {
-                            background: parent.has-hover ? UiState.theme.colors.surface-hover : UiState.theme.colors.surface-4;
-                            border-color: UiState.theme.colors.border;
+                            background: parent.has-hover ? Theme.active.colors.surface-hover : Theme.active.colors.surface-4;
+                            border-color: Theme.active.colors.border;
                             border-width: 0.0625rem;
                             border-radius: 0.25rem;
                         }
@@ -175,7 +176,7 @@ export component NewEventDialog inherits Rectangle {
                                 alignment: center;
                                 Image {
                                     source: @image-url("../../icons/calendar-days.svg");
-                                    colorize: UiState.theme.colors.text-secondary;
+                                    colorize: Theme.active.colors.text-secondary;
                                     width: 1rem;
                                     height: 1rem;
                                     vertical-alignment: center;
@@ -186,7 +187,7 @@ export component NewEventDialog inherits Rectangle {
                                 text: "\{NewEventUi.pad(NewEventUi.date.year)}-\{NewEventUi.pad(NewEventUi.date.month)}-\{NewEventUi.pad(NewEventUi.date.day)}";
                                 font-size: 1rem;
                                 vertical-alignment: center;
-                                color: UiState.theme.colors.text-secondary;
+                                color: Theme.active.colors.text-secondary;
                             }
                         }
 
@@ -205,9 +206,9 @@ export component NewEventDialog inherits Rectangle {
                         clicked => { time-picker.show(); }
 
                         Rectangle {
-                            background: parent.has-hover ? UiState.theme.colors.surface-hover : UiState.theme.colors.surface-4;
+                            background: parent.has-hover ? Theme.active.colors.surface-hover : Theme.active.colors.surface-4;
                             border-width: 0.0625rem;
-                            border-color: UiState.theme.colors.border;
+                            border-color: Theme.active.colors.border;
                             border-radius: 0.25rem;
                         }
 
@@ -219,7 +220,7 @@ export component NewEventDialog inherits Rectangle {
                                 alignment: center;
                                 Image {
                                     source: @image-url("../../icons/clock.svg");
-                                    colorize: UiState.theme.colors.text-secondary;
+                                    colorize: Theme.active.colors.text-secondary;
                                     width: 1rem;
                                     height: 1rem;
                                     vertical-alignment: center;
@@ -230,7 +231,7 @@ export component NewEventDialog inherits Rectangle {
                                 text: "\{NewEventUi.pad(NewEventUi.time.hour)}:\{NewEventUi.pad(NewEventUi.time.minute)}";
                                 font-size: 1rem;
                                 vertical-alignment: center;
-                                color: UiState.theme.colors.text-secondary;
+                                color: Theme.active.colors.text-secondary;
                             }
                         }
 

@@ -8,7 +8,7 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 use super::state::menu_item;
 use crate::state::state::State;
 use crate::{
-    AppWindow, NotificationUi, ScreenMenuItem, UiState,
+    AppWindow, NotificationUi, ScreenMenuItem, Theme,
     config::config,
     database,
     error::HandleError,
@@ -61,12 +61,12 @@ impl State for NotificationState {
                         }
                         _ => match n.material_type {
                             Some(MaterialType::Assignment | MaterialType::Assessment) => {
-                                ui.global::<UiState>().get_theme().colors.progress_9
+                                ui.global::<Theme>().get_active().colors.progress_9
                             }
                             Some(MaterialType::Link) => {
-                                ui.global::<UiState>().get_theme().colors.secondary_strong
+                                ui.global::<Theme>().get_active().colors.secondary_strong
                             }
-                            _ => ui.global::<UiState>().get_theme().colors.primary_hover,
+                            _ => ui.global::<Theme>().get_active().colors.primary_hover,
                         },
                     },
                 })
@@ -132,9 +132,7 @@ impl NotificationState {
                     self.last_slow_sync,
                 );
             }
-            Err(err) => {
-                ui::show_error(format!("Loading notification sync state failed: {err}"))
-            }
+            Err(err) => ui::show_error(format!("Loading notification sync state failed: {err}")),
         }
     }
 
@@ -182,9 +180,9 @@ impl NotificationState {
             notif.last_fast_sync = Local::now();
             match notif.save_state() {
                 Ok(_) => log::debug!("Saved notification sync state"),
-                Err(save_err) => ui::show_error(format!(
-                    "Saving notification sync state failed: {save_err}"
-                )),
+                Err(save_err) => {
+                    ui::show_error(format!("Saving notification sync state failed: {save_err}"))
+                }
             }
             match result {
                 Ok(_) => log::debug!("Notification sync success"),

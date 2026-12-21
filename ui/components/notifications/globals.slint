@@ -5,6 +5,7 @@ import {
 import { AssignmentUi } from "../assignment/globals.slint";
 import { DocumentUi } from "../document/globals.slint";
 import { MenubarData, UiState } from "../../globals.slint";
+import { Theme } from "../../palette.slint";
 
 export global NotificationUi {
     in-out property <Notification> selected-notification;
@@ -49,7 +50,7 @@ export global NotificationUi {
     callback open-browser(string, string, string);
     callback load-more();
     in-out property <float> progress;
-    in-out property <color> progress-color: UiState.theme.overrides.progress-notifications;
+    in-out property <color> progress-color: Theme.active.overrides.progress-notifications;
     in-out property <[Notification]> temp-notifs;
     in-out property <[Notification]> notifications;
 }

@@ -3,6 +3,7 @@ import { SelectedItemAction } from "../selected-item-action.slint";
 import { BottomBarFrame } from "../bottom-bar-frame.slint";
 import { ScreenTopBar } from "../screen-top-bar.slint";
 import { UnsupportedFile } from "../unsupported-file.slint";
+import { Theme } from "../../palette.slint";
 
 export global AttachmentMenu {
     in-out property <bool> visible;
@@ -35,7 +36,7 @@ export global AttachmentMenu {
 
 export component AttachmentDialog inherits Rectangle {
     visible: AttachmentMenu.visible;
-    background: UiState.theme.overrides.attachment-backdrop.with-alpha(0.667);
+    background: Theme.active.overrides.attachment-backdrop.with-alpha(0.667);
     out property <length> viewer-x: panel.x;
     out property <length> viewer-y: panel.y + UiState.top-bar-height;
     out property <length> viewer-width: panel.width;
@@ -49,7 +50,7 @@ export component AttachmentDialog inherits Rectangle {
         y: UiState.top-bar-height + 0.75rem;
         width: max(0rem, root.width - 3rem);
         height: max(0rem, root.height - self.y - 1.5rem);
-        background: UiState.theme.colors.background;
+        background: Theme.active.colors.background;
         border-radius: 0.625rem;
         clip: true;
         TouchArea { }
@@ -100,7 +101,7 @@ export component AttachmentDialog inherits Rectangle {
                 vertical-stretch: 1;
                 if !AttachmentMenu.unsupported: Text {
                     text: AttachmentMenu.error.is-empty ? "Loading " + AttachmentMenu.kind + "…" : AttachmentMenu.error;
-                    color: UiState.theme.colors.text-strong;
+                    color: Theme.active.colors.text-strong;
                     wrap: word-wrap;
                     horizontal-alignment: center;
                     vertical-alignment: center;

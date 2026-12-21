@@ -56,7 +56,8 @@ import { Search } from "components/search/search.slint";
 import { HoverableButton } from "components/hoverable-button.slint";
 import { ScreenMenuItem } from "types/screen-menu-item.slint";
 import { Palette, MagicPalette, ComboBoxItem } from "@vivi/magic.slint";
-export { MagicPalette, ComboBoxItem }
+import { Theme } from "palette.slint";
+export { MagicPalette, ComboBoxItem, Theme }
 export component AppWindow inherits Window {
     title: "foam";
     default-font-family: "Mozilla Text";
@@ -67,10 +68,10 @@ export component AppWindow inherits Window {
     resize-border-width: WindowChrome.client-side && !root.maximized && !root.full-screen ? 5px : 0px;
 
     // vivi-theme clones the user's theme so @vivi components pick up foam's palette.
-    // Must be set together with UiState.theme; see src/state/settings.rs::apply_theme.
+    // Must be set together with Theme.active; see src/state/settings.rs::apply_theme.
     in-out property <MagicPalette> vivi-theme <=> Palette.current_palette;
 
-    background: UiState.theme.colors.background;
+    background: Theme.active.colors.background;
     in property <bool> custom-titlebar: false;
     in property <bool> window-active: true;
     in-out property <int> sidebar-focus-request: -1;
@@ -318,16 +319,16 @@ export component AppWindow inherits Window {
         clicked => { app-menu.show({ x: 0px, y: self.height }); }
 
         Rectangle {
-            background: parent.has-hover || parent.pressed ? UiState.theme.colors.text-secondary.with-alpha(0.1) : transparent;
+            background: parent.has-hover || parent.pressed ? Theme.active.colors.text-secondary.with-alpha(0.1) : transparent;
             border-width: parent.has-focus ? 1px : 0px;
-            border-color: UiState.theme.colors.secondary;
+            border-color: Theme.active.colors.secondary;
             Image {
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 width: 1rem;
                 height: 1rem;
                 source: @image-url("icons/menu.svg");
-                colorize: UiState.theme.colors.text-secondary;
+                colorize: Theme.active.colors.text-secondary;
             }
         }
 

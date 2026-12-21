@@ -1,6 +1,7 @@
 import { UiState } from "../../globals.slint";
 import { Icon } from "icon.slint";
 import { HoverableButton } from "../hoverable-button.slint";
+import { Theme } from "../../palette.slint";
 
 export component Breadcrumb inherits Rectangle {
     in property <string> title;
@@ -9,7 +10,7 @@ export component Breadcrumb inherits Rectangle {
     height: UiState.top-bar-height;
     width: content.preferred-width;
     horizontal-stretch: 0;
-    background: action.has-hover || action.has-focus ? UiState.theme.colors.elevate-2 : transparent;
+    background: action.has-hover || action.has-focus ? Theme.active.colors.elevate-2 : transparent;
     border-radius: 0.25rem;
     accessible-role: button;
     accessible-label: title;
@@ -28,7 +29,7 @@ export component Breadcrumb inherits Rectangle {
 
         Text {
             text: root.title;
-            color: UiState.theme.colors.text-secondary;
+            color: Theme.active.colors.text-secondary;
             font-size: 0.75rem;
             vertical-alignment: center;
         }

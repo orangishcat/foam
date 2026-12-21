@@ -6,6 +6,7 @@ import { DashboardUi } from "../dashboard/globals.slint";
 import { ScreenTopBar } from "../screen-top-bar.slint";
 import { BottomBarFrame } from "../bottom-bar-frame.slint";
 import { IntInput } from "number-input.slint";
+import { Theme } from "../../palette.slint";
 
 export component Settings inherits Rectangle {
     in property <length> sidebar-width;
@@ -33,12 +34,12 @@ export component Settings inherits Rectangle {
                         Text {
                             text: "Appearance";
                             font-size: 1rem;
-                            color: UiState.theme.colors.text-muted;
+                            color: Theme.active.colors.text-muted;
                         }
 
                         Rectangle {
                             height: 1px;
-                            background: UiState.theme.colors.elevate-2;
+                            background: Theme.active.colors.elevate-2;
                         }
                     }
 
@@ -46,7 +47,7 @@ export component Settings inherits Rectangle {
                         Text {
                             text: "Theme";
                             font-size: 1.25rem;
-                            color: UiState.theme.colors.text-secondary;
+                            color: Theme.active.colors.text-secondary;
                         }
 
                         Rectangle {
@@ -64,7 +65,7 @@ export component Settings inherits Rectangle {
                     Text {
                         visible: SettingsUi.save-error != "";
                         text: SettingsUi.save-error;
-                        color: UiState.theme.colors.primary-strong;
+                        color: Theme.active.colors.primary-strong;
                         wrap: word-wrap;
                     }
 
@@ -72,7 +73,7 @@ export component Settings inherits Rectangle {
                         Text {
                             text: "UI Scaling";
                             font-size: 1.25rem;
-                            color: UiState.theme.colors.text-secondary;
+                            color: Theme.active.colors.text-secondary;
                         }
 
                         Rectangle {
@@ -86,7 +87,7 @@ export component Settings inherits Rectangle {
                             }
                             Text {
                                 text: "px";
-                                color: UiState.theme.colors.text-base;
+                                color: Theme.active.colors.text-base;
                             }
                         }
                     }
@@ -99,12 +100,12 @@ export component Settings inherits Rectangle {
                         Text {
                             text: "Dashboard";
                             font-size: 1rem;
-                            color: UiState.theme.colors.text-muted;
+                            color: Theme.active.colors.text-muted;
                         }
 
                         Rectangle {
                             height: 1px;
-                            background: UiState.theme.colors.elevate-2;
+                            background: Theme.active.colors.elevate-2;
                         }
                     }
 
@@ -112,7 +113,7 @@ export component Settings inherits Rectangle {
                         Text {
                             text: "Columns";
                             font-size: 1.25rem;
-                            color: UiState.theme.colors.text-secondary;
+                            color: Theme.active.colors.text-secondary;
                         }
 
                         Rectangle {

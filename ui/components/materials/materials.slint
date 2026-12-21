@@ -11,6 +11,7 @@ import { CoursesUi } from "../courses/globals.slint";
 import { MaterialUi } from "globals.slint";
 import { TopBar } from "top-bar.slint";
 import { BottomBarFrame } from "../bottom-bar-frame.slint";
+import { Theme } from "../../palette.slint";
 
 import { MaterialsBottomBar } from "bottom-bar.slint";
 
@@ -79,12 +80,12 @@ export component Materials inherits Rectangle {
                                         if i < root.tab.materials.length - 1: Rectangle {
                                             border-width: 0.0625rem;
                                             height: 0.0625rem;
-                                            border-color: UiState.theme.colors.elevate-2;
+                                            border-color: Theme.active.colors.elevate-2;
                                         }
                                     }
                                     if root.tab.materials.length == 0: Text {
                                         text: "It's empty in here";
-                                        color: UiState.theme.colors.text-subtle;
+                                        color: Theme.active.colors.text-subtle;
                                         vertical-alignment: center;
                                         horizontal-alignment: center;
                                     }

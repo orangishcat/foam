@@ -10,6 +10,7 @@ import { AssignmentUi } from "../assignment/globals.slint";
 import { DocumentUi } from "../document/globals.slint";
 import { CoursesUi } from "../courses/globals.slint";
 import { HoverableButton } from "../hoverable-button.slint";
+import { Theme } from "../../palette.slint";
 
 export component Search inherits FocusScope {
     in property <length> sidebar-width: 0rem;
@@ -42,7 +43,7 @@ export component Search inherits FocusScope {
                     }
 
                     Text {
-                        color: UiState.theme.colors.text-muted;
+                        color: Theme.active.colors.text-muted;
                         text: !SearchUi.error.is-empty ? SearchUi.error : SearchUi.busy ? "Searching…"
                             : SearchUi.query.is-empty ? ""
                             : SearchUi.results.length == 0 ? "Nothing found :("
@@ -56,7 +57,7 @@ export component Search inherits FocusScope {
                             padding-bottom: 0.5rem;
                             Rectangle {
                                 border-radius: 0.3125rem;
-                                background: action.has-hover || action.has-focus ? UiState.theme.colors.surface-hover : UiState.theme.colors.elevate-2;
+                                background: action.has-hover || action.has-focus ? Theme.active.colors.surface-hover : Theme.active.colors.elevate-2;
                                 HorizontalLayout {
                                     spacing: 0.5rem;
                                     padding-left: 1rem;
@@ -92,7 +93,7 @@ export component Search inherits FocusScope {
                                         alignment: start;
                                         Text {
                                             text: result.title;
-                                            color: UiState.theme.colors.text-base;
+                                            color: Theme.active.colors.text-base;
                                             font-weight: 700;
                                             font-size: 1rem;
                                             overflow: elide;
@@ -100,14 +101,14 @@ export component Search inherits FocusScope {
 
                                         Text {
                                             text: result.course-title;
-                                            color: UiState.theme.colors.text-muted;
+                                            color: Theme.active.colors.text-muted;
                                             font-size: 0.8rem;
                                             overflow: elide;
                                         }
 
                                         if !result.preview.is-empty: Text {
                                             text: result.preview;
-                                            color: UiState.theme.colors.text-base;
+                                            color: Theme.active.colors.text-base;
                                             wrap: word-wrap;
                                             overflow: elide;
                                             font-size: 0.75rem;

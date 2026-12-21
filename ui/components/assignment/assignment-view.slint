@@ -13,6 +13,7 @@ import { TopBar } from "../materials/top-bar.slint";
 import { AssignmentBottomBar } from "bottom-bar.slint";
 
 import { HoverableButton } from "../hoverable-button.slint";
+import { Theme } from "../../palette.slint";
 
 export global AssignmentMenu {
     public function activate(index: int) {
@@ -28,7 +29,7 @@ export component AssignmentView inherits Rectangle {
     in property <length> sidebar-width: 0rem;
     in property <bool> custom-titlebar: false;
     in property <CourseTab> tab;
-    background: UiState.theme.colors.background;
+    background: Theme.active.colors.background;
 
     VerticalLayout {
         spacing: 0rem;
@@ -66,12 +67,12 @@ export component AssignmentView inherits Rectangle {
                                     text: AssignmentUi.assignment.title;
                                     font-size: 1.5rem;
                                     font-weight: 700;
-                                    color: UiState.theme.colors.text-base;
+                                    color: Theme.active.colors.text-base;
                                 }
 
                                 if !AssignmentUi.error.is-empty: SelectableText {
                                     text: AssignmentUi.error;
-                                    color: UiState.theme.colors.primary-strong;
+                                    color: Theme.active.colors.primary-strong;
                                     font-size: 1.125rem;
                                 }
 
@@ -79,7 +80,7 @@ export component AssignmentView inherits Rectangle {
                                     padding-left: 0.1245rem;
                                     SelectableText {
                                         text: AssignmentUi.assignment.due + " • ID " + AssignmentUi.assignment.id;
-                                        color: UiState.theme.colors.text-secondary;
+                                        color: Theme.active.colors.text-secondary;
                                         font-size: 0.875rem;
                                     }
 
@@ -89,7 +90,7 @@ export component AssignmentView inherits Rectangle {
 
                                     SelectableText {
                                         text: "Grade: " + AssignmentUi.assignment.grade;
-                                        color: UiState.theme.colors.text-secondary;
+                                        color: Theme.active.colors.text-secondary;
                                         font-size: 0.875rem;
                                     }
                                 }
@@ -103,7 +104,7 @@ export component AssignmentView inherits Rectangle {
                                     padding-right: 0.75rem;
                                     if !AssignmentUi.assignment.description.is-empty: VerticalLayout {
                                         Rectangle {
-                                            background: UiState.theme.colors.elevate-1;
+                                            background: Theme.active.colors.elevate-1;
                                             border-radius: 0.5rem;
                                             height: description-content.preferred-height;
 
@@ -111,7 +112,7 @@ export component AssignmentView inherits Rectangle {
                                                 padding: 0.75rem;
                                                 SelectableText {
                                                     text: AssignmentUi.assignment.description;
-                                                    color: UiState.theme.colors.text-strong;
+                                                    color: Theme.active.colors.text-strong;
                                                     font-size: 1rem;
                                                 }
                                             }
@@ -125,7 +126,7 @@ export component AssignmentView inherits Rectangle {
                     Rectangle {
                         width: 12.5rem;
                         background: {
-                            let c = UiState.theme.colors.background.to-oklch();
+                            let c = Theme.active.colors.background.to-oklch();
                             oklch(c.lightness - 0.02, c.chroma, c.hue, c.alpha)
                         };
                         VerticalLayout {
@@ -137,7 +138,7 @@ export component AssignmentView inherits Rectangle {
                                     text: "Attachments";
                                     font-size: 1.125rem;
                                     font-weight: 700;
-                                    color: UiState.theme.colors.text-base;
+                                    color: Theme.active.colors.text-base;
                                 }
 
                                 if AssignmentUi.assignment.attachments.length > 0: VerticalLayout {
@@ -146,20 +147,20 @@ export component AssignmentView inherits Rectangle {
                                     for file[index] in AssignmentUi.assignment.attachments: att-btn := HoverableButton {
                                         clicked => { AssignmentUi.view-attachments(index); }
                                         Rectangle {
-                                            background: att-btn.has-hover ? UiState.theme.colors.elevate-2 : UiState.theme.colors.elevate-1;
+                                            background: att-btn.has-hover ? Theme.active.colors.elevate-2 : Theme.active.colors.elevate-1;
                                             border-radius: 0.3125rem;
                                             VerticalLayout {
                                                 padding: 0.5rem;
                                                 Text {
                                                     font-size: 0.75rem;
                                                     text: file.title;
-                                                    color: UiState.theme.colors.text-strong;
+                                                    color: Theme.active.colors.text-strong;
                                                 }
 
                                                 if !file.details.is-empty: Text {
                                                     font-size: 0.75rem;
                                                     text: file.details;
-                                                    color: UiState.theme.colors.text-muted;
+                                                    color: Theme.active.colors.text-muted;
                                                 }
                                             }
                                         }
@@ -168,7 +169,7 @@ export component AssignmentView inherits Rectangle {
 
                                 if AssignmentUi.assignment.attachments.length == 0: SelectableText {
                                     text: "No attachments";
-                                    color: UiState.theme.colors.text-muted;
+                                    color: Theme.active.colors.text-muted;
                                     font-size: 0.875rem;
                                 }
                             }
@@ -180,12 +181,12 @@ export component AssignmentView inherits Rectangle {
                                     text: "Submissions";
                                     font-size: 1.125rem;
                                     font-weight: 700;
-                                    color: AssignmentUi.assignment.submissions-enabled ? UiState.theme.colors.text-base : UiState.theme.colors.text-muted;
+                                    color: AssignmentUi.assignment.submissions-enabled ? Theme.active.colors.text-base : Theme.active.colors.text-muted;
                                 }
 
                                 if AssignmentUi.assignment.submissions.length == 0: SelectableText {
                                     text: AssignmentUi.assignment.submissions-enabled ? "No submissions yet" : "Submissions are disabled";
-                                    color: UiState.theme.colors.text-muted;
+                                    color: Theme.active.colors.text-muted;
                                     font-size: 0.875rem;
                                 }
 
@@ -203,38 +204,38 @@ export component AssignmentView inherits Rectangle {
                                                 clicked => { AssignmentUi.view-submissions(index); }
                                                 height: content.preferred-height + 1.25rem;
                                                 Rectangle {
-                                                    background: sub-btn.has-hover ? UiState.theme.colors.elevate-2 : UiState.theme.colors.elevate-1;
+                                                    background: sub-btn.has-hover ? Theme.active.colors.elevate-2 : Theme.active.colors.elevate-1;
                                                     border-radius: 0.375rem;
                                                     height: parent.height;
                                                     content := VerticalLayout {
                                                         padding: 0.625rem;
                                                         Text {
                                                             text: "Revision " + submission.id;
-                                                            color: UiState.theme.colors.text-strong;
+                                                            color: Theme.active.colors.text-strong;
                                                             font-size: 0.875rem;
                                                         }
 
                                                         Text {
                                                             font-size: 0.75rem;
                                                             text: submission.created-at + " · " + submission.status;
-                                                            color: UiState.theme.colors.text-tertiary;
+                                                            color: Theme.active.colors.text-tertiary;
                                                         }
 
                                                         if !submission.body.is-empty: SelectableText {
                                                             text: submission.body;
-                                                            color: UiState.theme.colors.text-strong;
+                                                            color: Theme.active.colors.text-strong;
                                                         }
                                                         for file in submission.files: VerticalLayout {
                                                             Text {
                                                                 font-size: 0.75rem;
                                                                 text: file.title;
-                                                                color: UiState.theme.colors.text-strong;
+                                                                color: Theme.active.colors.text-strong;
                                                             }
 
                                                             if !file.details.is-empty: Text {
                                                                 font-size: 0.75rem;
                                                                 text: file.details;
-                                                                color: UiState.theme.colors.text-muted;
+                                                                color: Theme.active.colors.text-muted;
                                                             }
                                                         }
                                                     }

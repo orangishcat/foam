@@ -32,7 +32,7 @@ export component Dashboard inherits FocusScope {
     init => { root.focus(); }
 
     Rectangle {
-        background: UiState.theme.colors.background;
+        background: Theme.active.colors.background;
     }
 
     vertical-stretch: 1;
@@ -50,7 +50,7 @@ export component Dashboard inherits FocusScope {
                 Rectangle {
                     y: 0.35rem;
                     height: parent.height - 0.7rem;
-                    background: new-event-btn.has-hover ? UiState.theme.colors.surface-hover : transparent;
+                    background: new-event-btn.has-hover ? Theme.active.colors.surface-hover : transparent;
                     border-radius: 0.25rem;
                 }
 
@@ -62,7 +62,7 @@ export component Dashboard inherits FocusScope {
                         alignment: center;
                         icon := Image {
                             source: @image-url("../../icons/plus.svg");
-                            colorize: UiState.theme.colors.text-secondary;
+                            colorize: Theme.active.colors.text-secondary;
                             width: 0.75rem;
                             height: 0.75rem;
                         }
@@ -72,7 +72,7 @@ export component Dashboard inherits FocusScope {
                         text: "New event";
                         font-size: 0.75rem;
                         vertical-alignment: center;
-                        color: UiState.theme.colors.text-secondary;
+                        color: Theme.active.colors.text-secondary;
                     }
                 }
 
@@ -82,13 +82,13 @@ export component Dashboard inherits FocusScope {
                         Text {
                             font-size: 0.75rem;
                             text: "New event";
-                            color: UiState.theme.colors.text-base;
+                            color: Theme.active.colors.text-base;
                         }
 
                         Text {
                             font-size: 0.75rem;
                             text: UiState.shortcut-modifier + "+N";
-                            color: UiState.theme.colors.text-muted;
+                            color: Theme.active.colors.text-muted;
                         }
                     }
                 }
@@ -112,13 +112,13 @@ export component Dashboard inherits FocusScope {
                             Text {
                                 font-size: 0.75rem;
                                 text: col.title;
-                                color: UiState.theme.colors.text-base;
+                                color: Theme.active.colors.text-base;
                                 vertical-alignment: center;
                             }
 
                             if !col.day-of-month.is-empty: Rectangle {
                                 border-radius: 15rem;
-                                background: x == 1 ? UiState.theme.colors.primary : transparent;
+                                background: x == 1 ? Theme.active.colors.primary : transparent;
                                 VerticalLayout {
                                     padding-top: 0.15rem;
                                     padding-bottom: 0.15rem;
@@ -127,7 +127,7 @@ export component Dashboard inherits FocusScope {
 
                                     Text {
                                         text: col.day-of-month;
-                                        color: UiState.theme.colors.text-strong;
+                                        color: Theme.active.colors.text-strong;
                                         font-size: 0.8rem;
                                         vertical-alignment: top;
                                     }
@@ -136,7 +136,7 @@ export component Dashboard inherits FocusScope {
                         }
 
                         Rectangle {
-                            background: UiState.theme.colors.elevate-1;
+                            background: Theme.active.colors.elevate-1;
                             ListView {
                                 vertical-stretch: 1;
                                 horizontal-scrollbar-policy: always-off;
@@ -158,10 +158,10 @@ export component Dashboard inherits FocusScope {
 
                                     inner := Rectangle {
                                         background: {
-                                            let c = (assignment.is-event ? UiState.theme.overrides.dashboard-event :
-                                                (assignment.done ? UiState.theme.colors.progress-9 :
-                                                (assignment.overdue ? UiState.theme.overrides.dashboard-overdue :
-                                                UiState.theme.overrides.dashboard-pending))).to-oklch();
+                                            let c = (assignment.is-event ? Theme.active.overrides.dashboard-event :
+                                                (assignment.done ? Theme.active.colors.progress-9 :
+                                                (assignment.overdue ? Theme.active.overrides.dashboard-overdue :
+                                                Theme.active.overrides.dashboard-pending))).to-oklch();
                                             let selected = DashboardUi.selected-assignment.id == assignment.id;
 
                                             oklch(
@@ -180,21 +180,21 @@ export component Dashboard inherits FocusScope {
                                             title := Text {
                                                 font-size: 0.75rem;
                                                 text: assignment.title;
-                                                color: UiState.theme.colors.text-base;
+                                                color: Theme.active.colors.text-base;
                                                 font-weight: 700;
                                                 wrap: word-wrap;
                                             }
 
                                             course := Text {
                                                 font-size: 0.7rem;
-                                                color: UiState.theme.colors.text-muted;
+                                                color: Theme.active.colors.text-muted;
                                                 text: assignment.course-name;
                                                 wrap: word-wrap;
                                             }
 
                                             if x == DashboardUi.column-count - 1: Text {
                                                 font-size: 0.7rem;
-                                                color: UiState.theme.colors.text-strong;
+                                                color: Theme.active.colors.text-strong;
                                                 text: assignment.date + assignment.time-until;
                                                 wrap: word-wrap;
                                             }
@@ -204,7 +204,7 @@ export component Dashboard inherits FocusScope {
                                                 spacing: 0.35rem;
                                                 Text {
                                                     font-size: 0.7rem;
-                                                    color: UiState.theme.colors.text-secondary;
+                                                    color: Theme.active.colors.text-secondary;
                                                     text: assignment.time;
                                                     wrap: word-wrap;
                                                     vertical-alignment: center;
@@ -228,7 +228,7 @@ export component Dashboard inherits FocusScope {
                                                             alignment: center;
                                                             Image {
                                                                 source: @image-url("../../icons/file-x-corner.svg");
-                                                                colorize: UiState.theme.colors.progress-1.brighter(0.3);
+                                                                colorize: Theme.active.colors.progress-1.brighter(0.3);
                                                                 width: 1rem;
                                                                 height: 1rem;
                                                             }

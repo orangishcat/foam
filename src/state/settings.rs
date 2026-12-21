@@ -2,7 +2,7 @@ use slint::{ComponentHandle, ModelRc, ToSharedString, VecModel};
 
 use crate::state::state::State;
 use crate::{
-    AppWindow, SettingsUi, UiState,
+    AppWindow, SettingsUi, Theme, UiState,
     config::{config, config_write},
     theme::load_themes,
     ui,
@@ -12,7 +12,7 @@ use anyhow;
 
 /// Applies a user theme to both foam's UiState and the palette that @vivi components read.
 pub fn apply_theme(ui: &AppWindow, theme: &ColorPalette) {
-    ui.global::<UiState>().set_theme(theme.clone());
+    ui.global::<Theme>().set_active(theme.clone());
     ui.set_vivi_theme(MagicPalette {
         background: theme.colors.background.into(),
         foreground: theme.colors.text_base.into(),
@@ -101,7 +101,8 @@ impl SettingsState {
             .iter()
             .position(|theme| theme.name == selected_name)
             .unwrap_or(0);
-        global.set_theme(themes[selected].palette.clone());
+        ui.global::<Theme>()
+            .set_active(themes[selected].palette.clone());
         apply_theme(ui, &themes[selected].palette);
         let settings = ui.global::<SettingsUi>();
         settings.set_themes(ModelRc::new(VecModel::from(
@@ -120,7 +121,7 @@ impl SettingsState {
             let Some(theme) = usize::try_from(index).ok().and_then(|i| themes.get(i)) else {
                 return;
             };
-            ui.global::<UiState>().set_theme(theme.palette.clone());
+            ui.global::<Theme>().set_active(theme.palette.clone());
             apply_theme(&ui, &theme.palette);
             let mut config = config_write();
             config.selected_theme = theme.name.clone();
