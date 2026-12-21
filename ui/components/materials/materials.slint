@@ -82,6 +82,12 @@ export component Materials inherits Rectangle {
                                             border-color: UiState.theme.colors.elevate-2;
                                         }
                                     }
+                                    if root.tab.materials.length == 0: Text {
+                                        text: "It's empty in here";
+                                        color: UiState.theme.colors.text-subtle;
+                                        vertical-alignment: center;
+                                        horizontal-alignment: center;
+                                    }
                                 }
                             }
                         }
