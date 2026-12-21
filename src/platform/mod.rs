@@ -117,7 +117,10 @@ pub fn setup_window(ui: &AppWindow) {
                 });
             }
         });
+    }
 
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    {
         let weak_ui = ui.as_weak();
         ui.global::<WindowChrome>().on_toggle_maximized(move || {
             if let Some(ui) = weak_ui.upgrade() {
