@@ -16,6 +16,41 @@ export component CoursesBottomBar inherits BottomBarFrame {
                 action-name: CoursesUi.show-hidden ? "Hide hidden courses" : "Show hidden courses";
                 action => { CoursesUi.show-hidden = !CoursesUi.show-hidden; }
             }
+
+            if !CoursesUi.selected-course.id.is-empty: SelectedItemAction {
+                hotkey-name: "V";
+                hotkey: @keys(V);
+                action-name: "View course";
+                action => { CoursesUi.view-selected(); }
+            }
+
+            if !CoursesUi.selected-course.id.is-empty: SelectedItemAction {
+                hotkey-name: "D";
+                hotkey: @keys(D);
+                action-name: CoursesUi.selected-course.hidden ? "Show course" : "Hide course";
+                action => { CoursesUi.toggle-selected-hidden(); }
+            }
+
+            if !CoursesUi.selected-course.id.is-empty: SelectedItemAction {
+                hotkey-name: "Shift+↑";
+                hotkey: @keys(Shift+UpArrow);
+                action-name: "Move course up";
+                action => { CoursesUi.move-selected(-1); }
+            }
+
+            if !CoursesUi.selected-course.id.is-empty: SelectedItemAction {
+                hotkey-name: "Shift+↓";
+                hotkey: @keys(Shift+DownArrow);
+                action-name: "Move course down";
+                action => { CoursesUi.move-selected(1); }
+            }
+
+            if !CoursesUi.selected-course.id.is-empty: SelectedItemAction {
+                hotkey-name: "Esc";
+                hotkey: @keys(Escape);
+                action-name: "Unselect course";
+                action => { CoursesUi.unselect(); }
+            }
         }
     }
 }

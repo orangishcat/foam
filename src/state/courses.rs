@@ -53,6 +53,12 @@ impl State for CourseState {
             })
             .collect::<Vec<_>>();
         let global = ui.global::<CoursesUi>();
+        let selected_id = global.get_selected_course().id;
+        let selected = items
+            .iter()
+            .find(|item| item.id == selected_id)
+            .cloned()
+            .unwrap_or_default();
         global.set_period_character_count(
             items
                 .iter()
@@ -62,6 +68,7 @@ impl State for CourseState {
                 .max(1),
         );
         global.set_courses(ModelRc::new(VecModel::from(items)));
+        global.set_selected_course(selected);
         refresh_file_view(ui);
         for course in courses.into_iter() {
             Self::course_item_image(course.course_id, course.logo_img_src);
@@ -69,16 +76,55 @@ impl State for CourseState {
         Ok(())
     }
     fn menu_items(&self, ui: &AppWindow) -> Vec<ScreenMenuItem> {
-        let show_hidden = ui.global::<CoursesUi>().get_show_hidden();
-        vec![menu_item(
-            if show_hidden {
-                "Hide hidden courses"
-            } else {
-                "Show hidden courses"
-            },
-            &["H"],
-            true,
-        ), menu_item("Refresh courses", &["Control", "R"], true)]
+        let global = ui.global::<CoursesUi>();
+        let show_hidden = global.get_show_hidden();
+        let selected = global.get_selected_course();
+        let has_selection = !selected.id.is_empty();
+        let courses = global.get_courses();
+        let selected_index = (0..courses.row_count()).find(|&index| {
+            courses
+                .row_data(index)
+                .is_some_and(|course| course.id == selected.id)
+        });
+        let visible = |index: usize| {
+            courses
+                .row_data(index)
+                .is_some_and(|course| show_hidden || !course.hidden)
+        };
+        let can_move_up = selected_index
+            .is_some_and(|index| (0..index).any(|index| visible(index)));
+        let can_move_down = selected_index.is_some_and(|index| {
+            ((index + 1)..courses.row_count()).any(|index| visible(index))
+        });
+        vec![
+            menu_item(
+                if show_hidden {
+                    "Hide hidden courses"
+                } else {
+                    "Show hidden courses"
+                },
+                &["H"],
+                true,
+            ),
+            menu_item("Refresh courses", &["Control", "R"], true),
+            menu_item("View course", &["V"], has_selection),
+            menu_item(
+                if selected.hidden {
+                    "Show course"
+                } else {
+                    "Hide course"
+                },
+                &["D"],
+                has_selection,
+            ),
+            menu_item("Move course up", &["Shift", "UpArrow"], has_selection && can_move_up),
+            menu_item(
+                "Move course down",
+                &["Shift", "DownArrow"],
+                has_selection && can_move_down,
+            ),
+            menu_item("Unselect course", &["Escape"], has_selection),
+        ]
     }
 }
 
@@ -86,6 +132,35 @@ impl State for CourseState {
 pub struct CourseState {}
 
 impl CourseState {
+    fn reorder_course(ui: &AppWindow, from: i32, to: i32) {
+        let global = ui.global::<CoursesUi>();
+        let model = global.get_courses();
+        let mut items: Vec<CourseItem> = (0..model.row_count())
+            .filter_map(|index| model.row_data(index))
+            .collect();
+        if from < 0 || from as usize >= items.len() {
+            return;
+        }
+        let target = to.clamp(0, items.len() as i32 - 1) as usize;
+        if from as usize == target {
+            return;
+        }
+        let item = items.remove(from as usize);
+        items.insert(target, item);
+        database::bulk_execute(
+            "UPDATE courses SET course_order = ? WHERE course_id = ?".to_owned(),
+            items
+                .iter()
+                .enumerate()
+                .map(|(order, item)| (order as i64, item.id.to_string()))
+                .collect(),
+        )
+        .inspect(|_| log::debug!("Reordered course {from} to {to}"))
+        .handle_err("Saving course order failed")
+        .ok();
+        global.set_courses(ModelRc::new(VecModel::from(items)));
+    }
+
     pub fn init_ui(&self, ui: &AppWindow) {
         let global = ui.global::<CoursesUi>();
         global.on_drag_data(|index| {
@@ -109,32 +184,40 @@ impl CourseState {
         let weak = ui.as_weak();
         global.on_reorder(move |from, to| {
             let Some(ui) = weak.upgrade() else { return };
+            Self::reorder_course(&ui, from, to);
+        });
+        let weak = ui.as_weak();
+        global.on_move_selected_course(move |delta| {
+            let Some(ui) = weak.upgrade() else { return };
             let global = ui.global::<CoursesUi>();
+            let selected_id = global.get_selected_course().id;
+            if selected_id.is_empty() || delta == 0 {
+                return;
+            }
             let model = global.get_courses();
-            let mut items: Vec<CourseItem> = (0..model.row_count())
-                .filter_map(|index| model.row_data(index))
-                .collect();
-            if from < 0 || from as usize >= items.len() {
+            let show_hidden = global.get_show_hidden();
+            let Some(from) = (0..model.row_count()).find(|&index| {
+                model
+                    .row_data(index)
+                    .is_some_and(|course| course.id == selected_id)
+            }) else {
                 return;
-            }
-            let target = to.clamp(0, items.len() as i32 - 1) as usize;
-            if from as usize == target {
-                return;
-            }
-            let item = items.remove(from as usize);
-            items.insert(target, item);
-            database::bulk_execute(
-                "UPDATE courses SET course_order = ? WHERE course_id = ?".to_owned(),
-                items
-                    .iter()
-                    .enumerate()
-                    .map(|(order, item)| (order as i64, item.id.to_string()))
-                    .collect(),
-            )
-            .inspect(|_| log::debug!("Reordered course {from} to {to}"))
-            .handle_err("Saving course order failed")
-            .ok();
-            global.set_courses(ModelRc::new(VecModel::from(items)));
+            };
+            let target = if delta < 0 {
+                (0..from).rev().find(|&index| {
+                    model
+                        .row_data(index)
+                        .is_some_and(|course| show_hidden || !course.hidden)
+                })
+            } else {
+                ((from + 1)..model.row_count()).find(|&index| {
+                    model
+                        .row_data(index)
+                        .is_some_and(|course| show_hidden || !course.hidden)
+                })
+            };
+            let Some(target) = target else { return };
+            Self::reorder_course(&ui, from as i32, target as i32);
         });
         global.on_toggle_hidden(move |id| {
             database::execute(
@@ -246,10 +329,16 @@ impl CourseState {
                     .find(|&index| tabs.row_data(index).is_some_and(|tab| tab.id == course_id))
                     && let Some(mut tab) = tabs.row_data(index)
                 {
-                    tab.icon = img;
+                    tab.icon = img.clone();
                     tabs.set_row_data(index, tab);
                 } else {
                     log::warn!("Failed to set row data: {}", tabs.row_count());
+                }
+                let global = ui.global::<CoursesUi>();
+                if global.get_selected_course().id == course_id {
+                    let mut selected = global.get_selected_course();
+                    selected.icon = img;
+                    global.set_selected_course(selected);
                 }
             }
             Err(err) => ui::show_error(format!("Failed to load course item image: {err}")),

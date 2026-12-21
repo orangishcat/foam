@@ -10,6 +10,11 @@ export global CoursesMenu {
     public function activate(index: int) {
         if index == 0 { CoursesUi.show-hidden = !CoursesUi.show-hidden; }
         else if index == 1 { CoursesUi.refresh-courses(); }
+        else if index == 2 { CoursesUi.view-selected(); }
+        else if index == 3 { CoursesUi.toggle-selected-hidden(); }
+        else if index == 4 { CoursesUi.move-selected(-1); }
+        else if index == 5 { CoursesUi.move-selected(1); }
+        else if index == 6 { CoursesUi.unselect(); }
     }
 }
 
@@ -63,7 +68,11 @@ export component Courses inherits FocusScope {
 
                                 course-action := HoverableButton {
                                     text: course.title;
-                                    clicked => { CoursesUi.open-with-image(course.id, course.icon); }
+                                    clicked => { CoursesUi.selected-course = course; }
+                                    double-clicked => {
+                                        CoursesUi.selected-course = course;
+                                        CoursesUi.open-with-image(course.id, course.icon);
+                                    }
                                     HorizontalLayout {
                                         spacing: 0.5rem;
                                         Rectangle {
@@ -98,8 +107,10 @@ export component Courses inherits FocusScope {
                                             height: 4.625rem;
                                             border-radius: 0.5rem;
                                             border-width: 0.0625rem;
-                                            border-color: UiState.theme.colors.border-strong;
-                                            background: course-action.has-hover || course-action.has-focus ? UiState.theme.colors.surface-hover :
+                                            border-color: CoursesUi.selected-course.id == course.id
+                                                ? UiState.theme.colors.primary : UiState.theme.colors.border-strong;
+                                            background: course-action.has-hover || course-action.has-focus
+                                                || CoursesUi.selected-course.id == course.id ? UiState.theme.colors.surface-hover :
                                                 course.hidden ? UiState.theme.colors.elevate-1 : UiState.theme.colors.elevate-2;
                                             opacity: root.drag-from == i ? 0 : 1;
 
@@ -204,7 +215,7 @@ export component Courses inherits FocusScope {
 
                                                         hide-action := HoverableButton {
                                                             text: course.hidden ? "Show " + course.title : "Hide " + course.title;
-                                                            clicked => { CoursesUi.toggle-hidden(course.id); }
+                                                            clicked => { CoursesUi.toggle-course-hidden(course.id); }
                                                         }
 
                                                         Image {

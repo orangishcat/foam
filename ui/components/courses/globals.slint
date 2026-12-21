@@ -7,7 +7,38 @@ import { MenubarData } from "../../globals.slint";
 
 export global CoursesUi {
     in-out property <bool> show-hidden: false;
-    changed show-hidden => { MenubarData.refresh(); }
+    changed show-hidden => {
+        MenubarData.refresh();
+        if !self.show-hidden && selected-course.hidden {
+            selected-course = { };
+        }
+    }
+    in-out property <CourseItem> selected-course;
+    changed selected-course => { MenubarData.refresh(); }
+    public function view-selected() {
+        if !selected-course.id.is-empty {
+            open-with-image(selected-course.id, selected-course.icon);
+        }
+    }
+    public function toggle-selected-hidden() {
+        if !selected-course.id.is-empty {
+            toggle-course-hidden(selected-course.id);
+        }
+    }
+    public function toggle-course-hidden(id: string) {
+        if selected-course.id == id && !selected-course.hidden && !show-hidden {
+            selected-course = { };
+        }
+        toggle-hidden(id);
+    }
+    public function move-selected(delta: int) {
+        if !selected-course.id.is-empty {
+            move-selected-course(delta);
+        }
+    }
+    public function unselect() {
+        selected-course = { };
+    }
     in-out property <[CourseTab]> tabs;
     changed tabs => { MenubarData.refresh(); }
     in-out property <int> active-tab: -1;
@@ -27,8 +58,10 @@ export global CoursesUi {
     callback refresh-active-folder();
     callback refresh-courses();
     in-out property <[CourseItem]> courses;
+    changed courses => { MenubarData.refresh(); }
     in-out property <int> period-character-count: 1;
     callback reorder(int, int);
+    callback move-selected-course(int);
     callback toggle-hidden(string);
     callback set-period(string, string) -> string;
     pure callback drag-data(int) -> data-transfer;
