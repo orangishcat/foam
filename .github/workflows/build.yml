@@ -9,7 +9,29 @@ permissions:
   contents: read
 
 jobs:
+  changed:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - id: check
+        run: |
+          changed="$(git diff --name-only HEAD^ HEAD || true)"
+          release=true
+          for file in changelog.md Cargo.toml Cargo.lock; do
+            if ! grep -qxF "$file" <<< "$changed"; then
+              release=false
+            fi
+          done
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: changed
+    if: needs.changed.outputs.release != 'true'
     strategy:
       fail-fast: false
       matrix:
